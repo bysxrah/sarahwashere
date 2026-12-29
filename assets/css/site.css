@@ -176,6 +176,9 @@ canvas.bg-book.on { opacity: 1; }
   35% { transform: translateY(calc(var(--dy, 0px) + .6px)) scale(.97); opacity: 1; filter: none; }
   100% { transform: translateY(var(--dy, 0)) rotate(var(--rot, 0)); opacity: var(--press, 1); }
 }
+/* once the line is done the letters sit straight and fully inked, so it reads sharp */
+.st-open .key { transition: transform .2s ease, opacity .2s ease; }
+.st-open.typed .key.hit { transform: none; opacity: 1; animation: none; }
 /* the carriage mark blinks once the line is done */
 .st-open.typed .off::after { content: ''; display: inline-block; width: .55em; height: 1px; margin-left: 2px; background: currentColor; vertical-align: -0.1em; animation: st-caret 1.1s steps(1) infinite; }
 @keyframes st-caret { 50% { opacity: 0; } }
@@ -204,6 +207,9 @@ canvas.bg-book.on { opacity: 1; }
 .st-end-word { font-weight: 500; }
 .st-fin { display: grid; gap: 10px; justify-items: center; color: var(--ink-soft); }
 .st-fin button { color: var(--ink); }
+/* "Back to the beginning" reads as a link: always underlined, a heavier line when you point at it */
+.st-end .st-again { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.st-end .st-again:hover, .st-end .st-again:focus-visible { text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .st-fin button.waiting { opacity: 0; pointer-events: none; }
 .at-end .st-stage { display: none; }
 .at-end .st-end { order: -1; }

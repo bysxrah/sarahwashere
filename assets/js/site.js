@@ -50,7 +50,7 @@
     let clear = [], measuredH = 0;
     function measure() {
       const sy = window.scrollY || 0;
-      measuredH = document.documentElement.scrollHeight;
+      measuredH = document.documentElement.scrollHeight; maskKey = '';
       clear = [...root.querySelectorAll(TEXT)].map((e) => {
         if (e.tagName === 'IMG') return null;
         // the words themselves, not the whole box
@@ -60,6 +60,11 @@
     }
     let stopped = false, raf = 0, W = 0, H = 0, dpr = 1, lh = 0, lines = [], live = new Map(), tick = 0, lastS = -1, font = '';
     // A photo's words highlighted in the page (the stack version): each fades in and out over time.
+    // letters start on whole screen pixels: between two pixels they'd look soft
+    const snap = (v) => Math.round(v * dpr) / dpr;
+    let dprSeen = 0;
+    // the soft shapes that fade the page's lines around your text, drawn once and reused until the text moves
+    const mask = document.createElement('canvas'), MS = 0.5; let maskKey = '';
     let hls = [], pendingHL = null, margin = 20, hlReady = false;
     cv._highlight = (...a) => highlight(...a);
     // the height the words would take below the pile on a narrow screen (full width), for centring photo + words
@@ -103,8 +108,10 @@
         const avail = g.x1 - g.x0;
         if (avail < cw * 12) continue;
         const width = Math.min(avail, cw * (W < 700 ? 52 : 30)); // phones: the full width, so longer words still fit above or below the pile
-        const rows = wrap(width);
+        let rows = wrap(width);
         if (rows.some((row) => row.length === 1 && row[0].len > width)) continue;
+        // phones: centred lines of about the same length, so the last one isn't a single leftover word
+        if (W < 700) for (let t = width - cw; t > cw * 12; t -= cw) { const r = wrap(t); if (r.length > rows.length || r.some((row) => row.length === 1 && row[0].len > t)) break; rows = r; }
         // lines that sit wholly inside the region
         const fs = lh / 1.85; // font size
         const first = Math.ceil((g.y0 + fs + s + lh * 0.3) / lh - 1), last = Math.floor((g.y1 - fs * 0.35 + s + lh * 0.3) / lh - 1);
@@ -114,8 +121,8 @@
         const li0 = W < 700 ? (g === R[3] ? first : last - rows.length + 1) : first + Math.floor(r01() * (room - rows.length + 1));
         const wmax = Math.max(...rows.map((row) => row.reduce((t, w, i) => t + w.len + (i ? sp : 0), 0)));
         let x0 = g.align === 'right' ? g.x1 - wmax : g.align === 'left' ? g.x0 : g.x0 + (avail - wmax) * (0.2 + 0.6 * r01());
-        x0 = Math.max(g.x0, Math.min(x0, g.x1 - wmax));
-        const placed = rows.map((row) => { let x = x0; return row.map((w) => { const o = { w: w.w, x }; x += w.len + sp; return o; }); });
+        x0 = W < 700 ? (W - wmax) / 2 : Math.max(g.x0, Math.min(x0, g.x1 - wmax));
+        const placed = rows.map((row) => { let x = W < 700 ? (W - row.reduce((t, w, i) => t + w.len + (i ? sp : 0), 0)) / 2 : x0; return row.map((w) => { const o = { w: w.w, x }; x += w.len + sp; return o; }); });
         hls.push({ rows: placed, tokens: new Set(words.map((w) => norm(w.w)).filter(Boolean)), li0, x0, x1: x0 + wmax, sp, from: 0, to: 1, t0: now + (still.matches ? 0 : 160 + (delay || 0)), dur: 520 });
         queue();
         return true;
@@ -126,9 +133,9 @@
     const ink = (a) => `rgba(42, 40, 37, ${a.toFixed(3)})`;
     // Lay out the book: paragraphs in a varied order (the same every visit), justified to the margins.
     function layout() {
-      dpr = Math.min(2, window.devicePixelRatio || 1);
+      dpr = Math.min(4, dprSeen = window.devicePixelRatio || 1); // the screen's own resolution (3 on most phones), so the words are sharp
       W = window.innerWidth; H = window.innerHeight;
-      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + 'px'; cv.style.height = H + 'px';
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = cv.width / dpr + 'px'; cv.style.height = cv.height / dpr + 'px'; maskKey = '';
       const size = W < 600 ? 11 : 13;
       font = `400 ${size}px ${getComputedStyle(root).getPropertyValue('--mono') || 'monospace'}`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.font = font; ctx.textBaseline = 'alphabetic';
@@ -168,6 +175,7 @@
     function draw(now) {
       raf = 0;
       if (stopped || document.querySelector('.lb.open') || document.hidden) return;
+      if ((window.devicePixelRatio || 1) !== dprSeen) { layout(); measure(); } // moved to another screen, or zoomed
       const s = window.scrollY || 0;
       const top = Math.floor(s / lh), n = Math.ceil(H / lh) + 1;
       // start a new word fading now and then, somewhere on the screen
@@ -181,7 +189,7 @@
       const hla = hls.map((h) => ({ h, a: hlAlpha(h, now) })).filter((x) => x.a > 0.001 || x.h.to > 0);
       hls = hls.filter((h) => !(h.to === 0 && hlAlpha(h, now) <= 0.001));
       for (let li = top; li < top + n && li < lines.length; li++) {
-        const y = (li + 1) * lh - s - lh * 0.3;
+        const y = snap((li + 1) * lh - s - lh * 0.3);
         // where a photo's words are set into this line, the page's own words make way for them
         const here = hla.filter((x) => li >= x.h.li0 && li < x.h.li0 + x.h.rows.length);
         for (const o of lines[li]) {
@@ -190,7 +198,7 @@
           // the highlighted words appear once: the same words elsewhere in the page step back meanwhile
           if (hla.length) { const t = norm(o.w); if (t) for (const x of hla) if (x.h.tokens.has(t)) k = Math.min(k, 1 - x.a); }
           if (k <= 0.01) continue;
-          if (k < 1) { ctx.fillStyle = ink(BASE * k); ctx.fillText(o.w, o.x, y); ctx.fillStyle = ink(BASE); } else ctx.fillText(o.w, o.x, y);
+          if (k < 1) { ctx.fillStyle = ink(BASE * k); ctx.fillText(o.w, snap(o.x), y); ctx.fillStyle = ink(BASE); } else ctx.fillText(o.w, snap(o.x), y);
         }
       }
       for (const [key, t0] of live) {
@@ -198,27 +206,35 @@
         if (u >= 1) { live.delete(key); continue; }
         const [li, wi] = key.split(':').map(Number), o = lines[li] && lines[li][wi];
         if (!o || li < top - 1 || li > top + n) { live.delete(key); continue; }
-        ctx.fillStyle = ink((PEAK - BASE) * Math.sin(Math.PI * u) ** 2); // on top of the pale word already there
-        ctx.fillText(o.w, o.x, (li + 1) * lh - s - lh * 0.3);
+        // never behind a photo's words: a dark word there would smudge them
+        let k = 1; for (const { h, a } of hla) if ((li >= h.li0 && li < h.li0 + h.rows.length && o.x + o.len > h.x0 - h.sp && o.x < h.x1 + h.sp) || h.tokens.has(norm(o.w))) k = Math.min(k, 1 - a);
+        if (k <= 0.01) continue;
+        ctx.fillStyle = ink((PEAK - BASE) * k * Math.sin(Math.PI * u) ** 2); // on top of the pale word already there
+        ctx.fillText(o.w, snap(o.x), snap((li + 1) * lh - s - lh * 0.3));
       }
       // fade the lines out around your text: a soft shadow of each text box, drawn as an eraser
       if (document.documentElement.scrollHeight !== measuredH) measure(); // the page moved (fonts, images)
       if (clear.length) {
-        ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'destination-out';
-        const OFF = 100000, pad = 14;
-        ctx.shadowColor = 'rgba(0, 0, 0, 0.92)'; ctx.shadowBlur = 24 * dpr; ctx.shadowOffsetX = OFF; ctx.fillStyle = '#000';
-        for (const [x, y, w, h] of clear) {
-          const ty = y - s;
-          if (ty + h + 40 < 0 || ty - 40 > H) continue;
-          ctx.fillRect((x - pad) * dpr - OFF, (ty - pad) * dpr, (w + 2 * pad) * dpr, (h + 2 * pad) * dpr);
+        const key = s + '|' + W + '|' + H;
+        if (key !== maskKey) {
+          maskKey = key; mask.width = Math.ceil(W * MS); mask.height = Math.ceil(H * MS);
+          const m = mask.getContext('2d'), OFF = 100000, pad = 14;
+          m.shadowColor = 'rgba(0, 0, 0, 0.92)'; m.shadowBlur = 24 * MS; m.shadowOffsetX = OFF; m.fillStyle = '#000';
+          for (const [x, y, w, h] of clear) {
+            const ty = y - s;
+            if (ty + h + 40 < 0 || ty - 40 > H) continue;
+            m.fillRect((x - pad) * MS - OFF, (ty - pad) * MS, (w + 2 * pad) * MS, (h + 2 * pad) * MS);
+          }
         }
+        ctx.save(); ctx.globalCompositeOperation = 'destination-out';
+        ctx.drawImage(mask, 0, 0, mask.width / MS, mask.height / MS);
         ctx.restore();
       }
       // the photo's own words, set into the lines in black
       for (const { h, a } of hla) {
         if (a <= 0.001) continue;
         ctx.fillStyle = `rgba(22, 20, 18, ${(0.92 * a).toFixed(3)})`;
-        h.rows.forEach((row, r) => { const y = (h.li0 + r + 1) * lh - s - lh * 0.3; for (const o of row) ctx.fillText(o.w, o.x, y); });
+        h.rows.forEach((row, r) => { const y = snap((h.li0 + r + 1) * lh - s - lh * 0.3); for (const o of row) ctx.fillText(o.w, snap(o.x), y); });
       }
       lastS = s;
       if (live.size || !still.matches || hls.some((h) => hlAlpha(h, now) !== h.to)) queueLater();
@@ -402,7 +418,7 @@
       cards.forEach((c, i) => { if (!c._swinging) c.style.zIndex = String(100 - i); c.removeAttribute('tabindex'); c.removeAttribute('role'); c.removeAttribute('aria-label'); });
     }
     function start() {
-      state = 'intro'; idx = 0; finishAll();
+      state = 'intro'; idx = 0; tapped = false; finishAll();
       stage.replaceChildren(); cards = []; bulk = []; under = []; base = null;
       end.hidden = true; main.classList.remove('at-end'); cap.hidden = true; nav.hidden = true; intro.hidden = false; nav.querySelector('.st-next').style.display = '';
       fit(); inPage('');
@@ -418,17 +434,17 @@
     /* Typewriter sound, from the recording you chose (typewriter-sound.js picks one of three versions): single
        strikes, a different one for each letter and a softer, lower one for the space bar; or a stretch of the
        recording that plays while the line types; with the bell and the carriage return at the end in version 3.
-       Browsers only allow sound after the visitor has clicked, tapped or pressed a key on the page, so a first
-       visit may type in silence. */
+       Browsers only allow sound after the visitor has clicked, tapped or pressed a key on the page, so on a first
+       visit the line types in silence, and the first tap types it again with the sound (firstTap). */
     const clack = (() => {
       const S = window.NYY1_TYPE_SOUND;
-      let ac = null, buf = null, loading = false, last = -1, run = null;
+      let ac = null, buf = null, loading = false, last = -1, run = null, heard = false;
       // phones have no Sound off / on button, so a mute saved on a computer doesn't apply there
       let muted = false; try { muted = localStorage.getItem('nyy1-sound') === 'off' && !window.matchMedia('(max-width: 819px)').matches; } catch (e) { /* private mode */ }
       const ctx = () => {
         const AC = window.AudioContext || window.webkitAudioContext; if (!AC || !S) return null;
         if (!ac) { try { ac = new AC(); } catch (e) { return null; } }
-        if (ac.state === 'suspended') ac.resume().catch(() => {});
+        if (ac.state !== 'running') ac.resume().catch(() => {});
         if (!buf && !loading) {
           loading = true;
           try {
@@ -451,6 +467,10 @@
         // true once sound can actually be heard (the browser allowed it, the sound is decoded and you haven't muted it)
         on: () => !!(!muted && ac && ac.state === 'running' && buf),
         mute(m) { muted = m; try { localStorage.setItem('nyy1-sound', m ? 'off' : 'on'); } catch (e) { /* private mode */ } if (m && run) { try { run.src.stop(); } catch (e) { /* done */ } run = null; } },
+        // the first tap still has a sound to play: it hasn't been heard yet and the visitor hasn't turned it off
+        waiting: () => !!S && !muted && !heard,
+        // stop a stretch of typing that's still playing
+        hush() { if (!run) return; const r = run, t = ac.currentTime; run = null; r.g.gain.setValueAtTime(r.g.gain.value, t); r.g.gain.linearRampToValueAtTime(0, t + 0.12); try { r.src.stop(t + 0.15); } catch (e) { /* done */ } },
         // called from a click: lets the browser play sound, then waits until it's ready (at most a second)
         unlock() {
           muted = false; try { localStorage.setItem('nyy1-sound', 'on'); } catch (e) { /* private mode */ }
@@ -460,39 +480,10 @@
         },
         key(space) {
           if (!ready()) return;
+          heard = true;
           if (S.continuous) { if (!run) { run = play(0, buf.duration, 1, 0.6); run.src.onended = () => { run = null; }; } return; }
           let n = Math.floor(Math.random() * S.count); if (n === last) n = (n + 1) % S.count; last = n;
           play(n * S.gap, S.len, space ? 0.82 : 0.96 + Math.random() * 0.08, space ? 0.3 : 0.5 + Math.random() * 0.15);
-        },
-        /* The pile dropping: a quick riffle of cards as you click, then a soft paper slap as each polaroid lands
-           (times in ms from now). Made in the browser; silent if you've turned the sound off. The click that opens
-           the stack is also what lets the browser play sound, so a first visit hears it. */
-        shuffle(lands) {
-          if (muted || !ctx()) return;
-          const go = () => {
-            const AC = ac, sr = AC.sampleRate;
-            const noise = AC.createBuffer(1, Math.round(sr * 0.05), sr), d = noise.getChannelData(0);
-            for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-            const flap = (t, vol, freq, len) => {
-              const src = AC.createBufferSource(); src.buffer = noise; src.playbackRate.value = 0.8 + Math.random() * 0.5;
-              const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = freq; bp.Q.value = 0.7;
-              const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5200;
-              const g = AC.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0005, t + len);
-              src.connect(bp).connect(lp).connect(g).connect(AC.destination); src.start(t); src.stop(t + len + 0.02);
-            };
-            const slap = (t, vol) => {
-              flap(t, vol, 1500 + Math.random() * 700, 0.05);
-              const o = AC.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(170 + Math.random() * 40, t); o.frequency.exponentialRampToValueAtTime(90, t + 0.06);
-              const g = AC.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * 0.5, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0005, t + 0.07);
-              o.connect(g).connect(AC.destination); o.start(t); o.stop(t + 0.09);
-            };
-            const t0 = AC.currentTime + 0.01;
-            // the riffle: cards flicking past a thumb, quick and slowing down
-            let t = t0;
-            for (let i = 0; i < 18; i++) { flap(t, 0.10 + Math.random() * 0.05, 2600 + Math.random() * 1800, 0.022); t += 0.012 + i * 0.0016 + Math.random() * 0.004; }
-            (lands || []).forEach((ms, k, a) => slap(t0 + ms / 1000, (k === a.length - 1 ? 0.3 : 0.16) + Math.random() * 0.06));
-          };
-          if (ac.state === 'running') go(); else ac.resume().then(() => { if (ac.state === 'running') go(); }).catch(() => {});
         },
         end() {
           if (!ready()) return;
@@ -503,7 +494,7 @@
       };
     })();
     function stopInvite() { inviteT.forEach(clearTimeout); inviteT = []; if (nudge) { try { nudge.cancel(); } catch (e) { /* gone */ } nudge = null; } }
-    function invite() {
+    function invite(then) {
       stopInvite();
       const btn = root.querySelector('.st-open'), on = btn.querySelector('.on'), off = btn.querySelector('.off');
       const text = 'Reveal 2025';
@@ -535,7 +526,7 @@
         if (i < keys.length) {
           const prev = ch, wait = prev === '.' ? 520 + Math.random() * 260 : prev === ' ' ? 90 + Math.random() * 140 : 55 + Math.random() * 75;
           inviteT.push(setTimeout(type, wait));
-        } else { btn.classList.add('typed'); refreshBg(); clack.end(); if (soundLabelFn) soundLabelFn(); inviteT.push(setTimeout(lift, 1400)); }
+        } else { btn.classList.add('typed'); refreshBg(); clack.end(); if (soundLabelFn) soundLabelFn(); inviteT.push(then ? setTimeout(then, 320) : setTimeout(lift, 1400)); }
       };
       const lift = () => {
         if (state !== 'intro' || !base || !base.isConnected) return;
@@ -548,12 +539,22 @@
         ], { duration: 1100, easing: 'cubic-bezier(.3,.7,.3,1)' });
         inviteT.push(setTimeout(lift, 4200));
       };
-      inviteT.push(setTimeout(type, 900));
+      inviteT.push(setTimeout(type, then ? 60 : 900));
+    }
+    /* The first tap (or click, or key) on the home page is the first moment a browser lets the page make a sound:
+       the line types itself once more, now heard, and the stack opens as it finishes, a second or so later.
+       Tap again to open at once. If the sound was already heard, or is off, the stack opens straight away. */
+    let tapped = false;
+    function firstTap() {
+      if (state !== 'intro') return;
+      if (tapped || still.matches || !clack.waiting()) { open(); return; }
+      tapped = true;
+      clack.unlock().then((ok) => { if (state !== 'intro' || !tapped) return; if (ok) invite(open); else open(); });
     }
     // Open: the photos drop onto the opening polaroid, slow at first and quicker as the pile grows.
     function open() {
       if (state !== 'intro') return;
-      stopInvite();
+      stopInvite(); tapped = false; if (!root.querySelector('.st-open').classList.contains('typed')) clack.hush();
       state = 'dropping'; if (soundBtnEl()) soundBtnEl().hidden = true; copyEl(true);
       intro.hidden = true; cap.hidden = false; nav.hidden = false;
       if (base) { base.removeAttribute('role'); base.tabIndex = -1; base.removeAttribute('aria-label'); if (document.activeElement === base) base.blur(); }
@@ -588,7 +589,6 @@
         ], { duration: DUR, delay: 100 + k * GAP, easing: 'cubic-bezier(.25,.75,.3,1)', fill: 'backwards' });
         a.finished.catch(() => {}).then(() => { c.style.opacity = ''; });
       });
-      clack.shuffle(order.map((c, k) => 100 + k * GAP + DUR * 0.8));
       const done = 100 + (order.length - 1) * GAP + DUR;
       setTimeout(() => { if (state === 'dropping') { cards.concat(bulk).forEach((c) => { c.style.opacity = ''; }); state = 'pile'; } }, done);
     }
@@ -712,9 +712,9 @@
       againT = setTimeout(() => {
         if (state !== 'tag') return;
         b.classList.remove('waiting');
-        b.animate([{ opacity: 0, transform: 'translateY(14px)', filter: 'blur(2px)' }, { opacity: 1, transform: 'none', filter: 'none' }], { duration: 1100, easing: 'cubic-bezier(.2,.7,.2,1)' });
+        b.animate([{ opacity: 0, transform: 'translateY(14px)', filter: 'blur(2px)' }, { opacity: 1, transform: 'none', filter: 'none' }], { duration: 600, easing: 'cubic-bezier(.2,.7,.2,1)' });
         b.focus({ preventScroll: true });
-      }, 2200);
+      }, 900);
     }
     let againT = 0;
     // Swipes and drags: the top polaroid follows your finger to the left; to the right brings the last one back.
@@ -766,13 +766,13 @@
     });
     stage.addEventListener('click', (e) => {
       const c = e.target.closest('.st-card'); if (!c || c._dragged) return;
-      if (state === 'intro') open(); else if (state === 'dropping') skipDrop(); else if (c === cards[0]) next();
+      if (state === 'intro') firstTap(); else if (state === 'dropping') skipDrop(); else if (c === cards[0]) next();
     });
     let es = null;
     end.addEventListener('pointerdown', (e) => { es = { x: e.clientX, y: e.clientY }; });
     end.addEventListener('pointerup', (e) => { if (!es) return; const dx = e.clientX - es.x, dy = e.clientY - es.y; es = null; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) { if (dx < 0) next(); else prev(); } });
     end.addEventListener('click', (e) => { if (state === 'end' && e.target.closest('.st-end-photo')) next(); });
-    root.querySelector('.st-open').onclick = open;
+    root.querySelector('.st-open').onclick = firstTap;
     root.querySelector('.st-next').onclick = next;
     root.querySelector('.st-prev').onclick = prev;
     root.querySelector('.st-again').onclick = (e) => { e.preventDefault(); window.scrollTo(0, 0); start(); };
@@ -789,10 +789,10 @@
       };
       soundLabelFn = soundLabel; setTimeout(soundLabel, 600);
     }
-    root.querySelector('.st-about').onclick = (e) => { e.preventDefault(); if (soundBtnEl()) soundBtnEl().hidden = true; copyEl(true); if (state === 'intro') { intro.hidden = true; fit(); } finishAll(); stage.replaceChildren(); cards = []; bulk = []; under = []; base = null; idx = deck.length; showEnd(); };
+    root.querySelector('.st-about').onclick = (e) => { e.preventDefault(); if (soundBtnEl()) soundBtnEl().hidden = true; copyEl(true); if (state === 'intro') { stopInvite(); clack.hush(); intro.hidden = true; fit(); } finishAll(); stage.replaceChildren(); cards = []; bulk = []; under = []; base = null; idx = deck.length; showEnd(); };
     document.addEventListener('keydown', (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || '')) return;
-      if (state === 'intro' && (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') && (e.target === document.body || e.target === base || e.key === 'ArrowRight')) { e.preventDefault(); open(); return; }
+      if (state === 'intro' && (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') && (e.target === document.body || e.target === base || e.key === 'ArrowRight')) { e.preventDefault(); firstTap(); return; }
       if (state === 'dropping' && (e.key === 'Escape' || e.key === 'ArrowRight' || e.key === ' ')) { e.preventDefault(); skipDrop(); return; }
       if ((state === 'end' || state === 'tag') && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); if (e.key === 'ArrowLeft') prev(); else next(); return; }
       if (state !== 'pile') return;
