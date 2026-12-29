@@ -62,6 +62,15 @@
     // A photo's words highlighted in the page (the stack version): each fades in and out over time.
     let hls = [], pendingHL = null, margin = 20, hlReady = false;
     cv._highlight = (...a) => highlight(...a);
+    // the height the words would take below the pile on a narrow screen (full width), for centring photo + words
+    cv._measure = (text) => {
+      if (!text || !lh) return 0;
+      ctx.font = font;
+      const sp = ctx.measureText(' ').width, cw = ctx.measureText('M').width, width = Math.min(W - 2 * margin, cw * 52);
+      let rows = 1, used = 0;
+      for (const w of text.split(/\s+/).filter(Boolean)) { const len = ctx.measureText(w).width, add = (used ? sp : 0) + len; if (used && used + add > width) { rows++; used = len; } else used += add; }
+      return rows * lh;
+    };
     const STOP = new Set(['that', 'this', 'with', 'from', 'have', 'were', 'what', 'when', 'your', 'they', 'them', 'their', 'there', 'then', 'than', 'into', 'onto', 'over', 'just', 'like', 'some', 'very', 'been', 'will', 'would']);
     const norm = (w) => { const t = String(w).toLowerCase().replace(/[^a-z0-9\u00c0-\u024f]+/g, ''); return t.length >= 4 && !STOP.has(t) ? t : ''; };
     const hlAlpha = (h, now) => { if (still.matches) return h.to; const u = Math.min(1, Math.max(0, (now - h.t0) / h.dur)); const e = u * u * (3 - 2 * u); return h.from + (h.to - h.from) * e; };
@@ -88,11 +97,12 @@
       let rnd = 2166136261; for (const ch of String(key)) rnd = Math.imul(rnd ^ ch.charCodeAt(0), 16777619);
       const r01 = () => (((rnd = Math.imul(rnd ^ (rnd >>> 15), 2246822507)) >>> 0) / 4294967296);
       const flip = r01() < 0.5;
-      const order = (W >= 700 ? (flip ? [0, 1, 2, 3] : [1, 0, 3, 2]) : (flip ? [2, 3] : [3, 2])).map((i) => R[i]);
+      // beside the pile on a wide screen; on a narrow one just under it (the photo and words are centred as a group)
+      const order = (W >= 700 ? (flip ? [0, 1, 2, 3] : [1, 0, 3, 2]) : [3, 2]).map((i) => R[i]);
       for (const g of order) {
         const avail = g.x1 - g.x0;
         if (avail < cw * 12) continue;
-        const width = Math.min(avail, cw * 30);
+        const width = Math.min(avail, cw * (W < 700 ? 52 : 30)); // phones: the full width, so longer words still fit above or below the pile
         const rows = wrap(width);
         if (rows.some((row) => row.length === 1 && row[0].len > width)) continue;
         // lines that sit wholly inside the region
@@ -100,7 +110,8 @@
         const first = Math.ceil((g.y0 + fs + s + lh * 0.3) / lh - 1), last = Math.floor((g.y1 - fs * 0.35 + s + lh * 0.3) / lh - 1);
         const room = last - first + 1;
         if (room < rows.length) continue;
-        const li0 = first + Math.floor(r01() * (room - rows.length + 1));
+        // phones: the line right under the pile (or right above it); computers: a varied spot beside it, as before
+        const li0 = W < 700 ? (g === R[3] ? first : last - rows.length + 1) : first + Math.floor(r01() * (room - rows.length + 1));
         const wmax = Math.max(...rows.map((row) => row.reduce((t, w, i) => t + w.len + (i ? sp : 0), 0)));
         let x0 = g.align === 'right' ? g.x1 - wmax : g.align === 'left' ? g.x0 : g.x0 + (avail - wmax) * (0.2 + 0.6 * r01());
         x0 = Math.max(g.x0, Math.min(x0, g.x1 - wmax));
@@ -293,7 +304,8 @@
       const all = deck.concat(cover ? [cover] : []);
       const mw = Math.max(...all.map((p) => p.w || 1)), mh = Math.max(...all.map((p) => p.h || 1));
       const room = stage.clientWidth < 600 ? 0.84 : 0.9; // leave room for the tilt
-      scale = Math.min(stage.clientWidth * room / mw, stage.clientHeight * 0.88 / mh);
+      // phones keep a little more room under the photo for its words
+      scale = Math.min(stage.clientWidth * room / mw, stage.clientHeight * (window.innerWidth < 700 ? 0.8 : 0.88) / mh);
     };
     // Once the pile is out, it sits midway between the menu and Prev / Next, the same space above and below.
     let shift = 0;
@@ -343,7 +355,8 @@
     function pileRect() {
       const sr = stage.getBoundingClientRect(), cx = sr.left + sr.width / 2, cy = sr.top + sr.height / 2 + shift;
       const r = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
-      cards.concat(base ? [base] : [], bulk, under).forEach((c) => {
+      // phones: every polaroid on the stage (the tall ones deep in the pile too), so the words never run under one
+      (window.innerWidth < 700 ? [...stage.querySelectorAll('.st-card')] : cards.concat(base ? [base] : [], bulk, under)).forEach((c) => {
         if (!c || !c.isConnected || !c._q) return;
         const w = c._w, h = parseFloat(c.style.height) || w, a = Math.abs(c._q.r) * Math.PI / 180;
         const hw = (w * Math.cos(a) + h * Math.sin(a)) / 2, hh = (w * Math.sin(a) + h * Math.cos(a)) / 2;
@@ -352,8 +365,23 @@
       });
       return r;
     }
+    // Narrow screens: the photo and its words below it are centred together between the menu and Prev / Next.
+    function centreGroup(text) {
+      const bg = document.querySelector('canvas.bg-book');
+      if (!(window.innerWidth < 700) || state === 'intro' || !bg || !bg._measure) return;
+      centre(true);
+      const h = text ? bg._measure(text) + 14 + 6 : 0;
+      if (!h) return;
+      const txt = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); };
+      const menu = root.querySelector('.bar .home'), low = nav.querySelector('.st-prev'); if (!menu || !low) return;
+      const top = txt(menu).bottom, bottom = txt(low).top, pr = pileRect(), ph = pr.bottom - pr.top;
+      const groupTop = top + Math.max(10, (bottom - top - (ph + h)) / 2);
+      shift += Math.round(groupTop - pr.top);
+      stage.style.setProperty('--shift', shift + 'px');
+    }
     function inPage(text, delay) {
       const bg = document.querySelector('canvas.bg-book');
+      if (text) centreGroup(text); else if (window.innerWidth < 700 && state !== 'intro') centre(true);
       const words = cap.querySelector('.txt');
       if (!bg || !bg._highlight) { cap.classList.remove('words-in-page'); return; }
       cap.classList.toggle('words-in-page', !!text && !!words); // first, so the nav sits where it will be
@@ -395,7 +423,8 @@
     const clack = (() => {
       const S = window.NYY1_TYPE_SOUND;
       let ac = null, buf = null, loading = false, last = -1, run = null;
-      let muted = false; try { muted = localStorage.getItem('nyy1-sound') === 'off'; } catch (e) { /* private mode */ }
+      // phones have no Sound off / on button, so a mute saved on a computer doesn't apply there
+      let muted = false; try { muted = localStorage.getItem('nyy1-sound') === 'off' && !window.matchMedia('(max-width: 819px)').matches; } catch (e) { /* private mode */ }
       const ctx = () => {
         const AC = window.AudioContext || window.webkitAudioContext; if (!AC || !S) return null;
         if (!ac) { try { ac = new AC(); } catch (e) { return null; } }
@@ -691,6 +720,10 @@
     // Swipes and drags: the top polaroid follows your finger to the left; to the right brings the last one back.
     const dragT = (c, dx) => `translate(-50%, -50%) translate(${(c._q.x + dx).toFixed(1)}px, ${c._q.y.toFixed(1)}px) rotate(${(c._q.r + dx / c._w * 5).toFixed(2)}deg)`;
     let drag = null;
+    // Phones: the page is fitted to the screen and never scrolls or bounces, so a swipe only ever moves the photos
+    // (with touch-action: none in site.css, and this for browsers that still pan).
+    const phone = () => window.matchMedia('(max-width: 819px)').matches;
+    main.addEventListener('touchmove', (e) => { if (phone() && e.cancelable) e.preventDefault(); }, { passive: false });
     // A swipe anywhere on the page moves through the pile, not only on the photo (under it, beside it, on the words).
     main.addEventListener('pointerdown', (e) => {
       if (state === 'intro' || state === 'end' || state === 'tag' || e.target.closest('.st-end')) return;
@@ -702,7 +735,8 @@
       if (!drag) return;
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
       if (!drag.moved && Math.abs(dx) < 8) return;
-      if (!drag.moved && Math.abs(dy) > Math.abs(dx)) { drag = null; return; }
+      // a mostly sideways swipe counts, even if it drifts up or down a fair bit (on phones the page never scrolls)
+      if (!drag.moved && Math.abs(dy) > Math.abs(dx) * (phone() ? 1.6 : 1)) { drag = null; return; }
       drag.moved = true; drag.dx = dx;
       if (dx < 0) { finishAll(); drag.c.style.zIndex = '200'; drag.c.style.transform = dragT(drag.c, dx); }
     });

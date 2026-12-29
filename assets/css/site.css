@@ -228,3 +228,15 @@ a, button, .st-card, .st-end-photo img, .plate .frame, .lb button { cursor: url(
 .st-copy { position: fixed; left: 0; right: 0; bottom: 29px; margin: 0; text-align: center; font-size: 9.5px; line-height: 1; letter-spacing: .04em; text-transform: none; color: var(--muted); z-index: 5; pointer-events: none; }
 .st-copy[hidden] { display: none; }
 .foot .copy { margin: 18px 0 0; text-transform: none; font-size: 9.5px; color: var(--muted); text-align: center; }
+/* Phones, Stack version: every screen fits the window (dvh follows the browser's address bar), nothing scrolls
+   or bounces, and a swipe only moves the photos. No Sound off / on button. */
+@media (max-width: 819px) {
+  html:has(main.st), body:has(main.st) { height: 100%; overflow: hidden; overscroll-behavior: none; }
+  main.st, .st-copy, .st-nav, .bar:has(.st-right) { touch-action: none; }
+  .st-stage { height: calc(100vh - 61px - 150px); height: calc(100dvh - 61px - 150px); touch-action: none; }
+  .st-under { touch-action: none; }
+  .st-end-about { min-height: calc(100dvh - 50px - 120px); }
+  .st-end-photo img { max-height: calc(100dvh - 50px - 320px); }
+  .st-end-tag { min-height: calc(100dvh - 50px - 116px); }
+  .st-sound { display: none; }
+}
