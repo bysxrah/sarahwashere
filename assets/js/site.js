@@ -67,7 +67,7 @@
     const mask = document.createElement('canvas'), MS = 0.5; let maskKey = '';
     let hls = [], pendingHL = null, margin = 20, hlReady = false;
     cv._highlight = (...a) => highlight(...a);
-    // the height the words would take below the pile on a narrow screen (full width), for centring photo + words
+    // the height the words would take below the pile on a narrow screen (full width), so renderStack can keep room for them
     cv._measure = (text) => {
       if (!text || !lh) return 0;
       ctx.font = font;
@@ -102,7 +102,7 @@
       let rnd = 2166136261; for (const ch of String(key)) rnd = Math.imul(rnd ^ ch.charCodeAt(0), 16777619);
       const r01 = () => (((rnd = Math.imul(rnd ^ (rnd >>> 15), 2246822507)) >>> 0) / 4294967296);
       const flip = r01() < 0.5;
-      // beside the pile on a wide screen; on a narrow one just under it (the photo and words are centred as a group)
+      // beside the pile on a wide screen; on a narrow one just under it (see steady() in renderStack)
       const order = (W >= 700 ? (flip ? [0, 1, 2, 3] : [1, 0, 3, 2]) : [3, 2]).map((i) => R[i]);
       for (const g of order) {
         const avail = g.x1 - g.x0;
@@ -322,7 +322,41 @@
       const room = stage.clientWidth < 600 ? 0.84 : 0.9; // leave room for the tilt
       // phones keep a little more room under the photo for its words
       scale = Math.min(stage.clientWidth * room / mw, stage.clientHeight * (window.innerWidth < 700 ? 0.8 : 0.88) / mh);
+      spot = narrow() ? steady() : null;
     };
+    /* Phones: every photo has the same centre and every caption starts on the same line, whether or not a photo has
+       words. The room is worked out once, from your longest caption and the furthest any polaroid can reach in the
+       pile; if a small screen can't hold both, all the polaroids get a little smaller together. */
+    const CAPGAP = 14; // clear space between the pile and its words
+    const narrow = () => window.innerWidth < 700;
+    const wordsOf = (p) => p.words || [p.title, p.caption].filter(Boolean).join(' / ');
+    let spot = null;
+    function steady() {
+      const txt = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); };
+      const menu = root.querySelector('.bar .home'), low = nav.querySelector('.st-prev'); if (!menu || !low) return null;
+      const hid = nav.hidden; nav.hidden = false; const top = txt(menu).bottom, bottom = txt(low).top, floor = nav.getBoundingClientRect().top - 10; nav.hidden = hid;
+      if (!(bottom > top)) return null;
+      const bg = document.querySelector('canvas.bg-book'), lh = 20, fs = lh / 1.85, W = window.innerWidth;
+      const perLine = Math.floor((W - 2 * Math.max(20, W * 0.06)) / 6.6) - 4; // for a moment, before the page's font is ready
+      const words = Math.max(0, ...deck.map((p) => { const t = wordsOf(p); return t ? (bg && bg._measure && bg._measure(t)) || Math.ceil(t.length / perLine) * lh : 0; }));
+      for (;;) {
+        const e = { x: 0, up: 0, down: 0 };
+        const reach = (p, q) => {
+          const w = (p.w || 800) * scale, h = (p.h || 1000) * scale, a = Math.abs(q.r) * Math.PI / 180;
+          const hw = (w * Math.cos(a) + h * Math.sin(a)) / 2, hh = (w * Math.sin(a) + h * Math.cos(a)) / 2;
+          e.x = Math.max(e.x, hw + Math.abs(q.x)); e.up = Math.max(e.up, hh - q.y); e.down = Math.max(e.down, hh + q.y);
+        };
+        deck.forEach((p) => { reach(p, pose(p)); reach(p, pose(p, 'pile')); const t = pose(p, 'under'); reach(p, { x: t.x * 1.4, y: t.y * 1.3, r: t.r * 1.3 }); });
+        if (cover) reach(cover, pose(cover, 'base'));
+        const need = e.down + CAPGAP + (words ? words + 8 : 0);
+        let cy = Math.min((top + bottom) / 2 - lh / 2, floor - need - lh);
+        if (cy - e.up < top + 8 && scale > 0.05) { scale *= 0.98; continue; }
+        // the words sit on the page's own lines: move the photos down to the exact gap above the nearest one
+        const y0 = cy + e.down + CAPGAP, line = Math.ceil((y0 + fs + lh * 0.3) / lh - 1);
+        cy = Math.floor(cy + (line + 1) * lh - fs - lh * 0.3 - y0) - 1; // a hair above, so rounding can't push the words a line down
+        return { cy, left: W / 2 - e.x, right: W / 2 + e.x, top: cy - e.up, bottom: cy + e.down + CAPGAP - 14 };
+      }
+    }
     // Once the pile is out, it sits midway between the menu and Prev / Next, the same space above and below.
     let shift = 0;
     const centre = (on) => {
@@ -342,7 +376,8 @@
           }
         } else {
           const low = nav.querySelector('.st-prev');
-          if (menu && low && sr.height) shift = Math.round((txt(menu).bottom + txt(low).top) / 2 - (sr.top + sr.height / 2));
+          if (spot && sr.height) shift = Math.round(spot.cy - (sr.top + sr.height / 2));
+          else if (menu && low && sr.height) shift = Math.round((txt(menu).bottom + txt(low).top) / 2 - (sr.top + sr.height / 2));
         }
       }
       stage.style.setProperty('--shift', shift + 'px');
@@ -364,15 +399,15 @@
       cap.innerHTML = p ? `<div class="txt">${p.words ? `<p class="t">${esc(p.words)}</p>` : `${p.title ? `<p class="t">${esc(p.title)}</p>` : ''}${p.caption ? `<p class="c">${esc(p.caption)}</p>` : ''}`}</div><span class="date">${p.noDate ? '' : esc(zineDate(p.date, p.approx))}</span>` : '';
       nav.querySelector('.count').textContent = `${pad(idx + 1)} / ${pad(deck.length)}`;
       refreshBg();
-      inPage(p ? p.words || [p.title, p.caption].filter(Boolean).join(' / ') : '', delay);
+      inPage(p ? wordsOf(p) : '', delay);
     }
     /* The photo's words, set into the book-page background in black, near the pile and clear of it.
        The caption under the photo is then only for screen readers; with the background off it shows as usual. */
     function pileRect() {
+      if (spot && narrow()) return spot;
       const sr = stage.getBoundingClientRect(), cx = sr.left + sr.width / 2, cy = sr.top + sr.height / 2 + shift;
       const r = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
-      // phones: every polaroid on the stage (the tall ones deep in the pile too), so the words never run under one
-      (window.innerWidth < 700 ? [...stage.querySelectorAll('.st-card')] : cards.concat(base ? [base] : [], bulk, under)).forEach((c) => {
+      cards.concat(base ? [base] : [], bulk, under).forEach((c) => {
         if (!c || !c.isConnected || !c._q) return;
         const w = c._w, h = parseFloat(c.style.height) || w, a = Math.abs(c._q.r) * Math.PI / 180;
         const hw = (w * Math.cos(a) + h * Math.sin(a)) / 2, hh = (w * Math.sin(a) + h * Math.cos(a)) / 2;
@@ -381,23 +416,8 @@
       });
       return r;
     }
-    // Narrow screens: the photo and its words below it are centred together between the menu and Prev / Next.
-    function centreGroup(text) {
-      const bg = document.querySelector('canvas.bg-book');
-      if (!(window.innerWidth < 700) || state === 'intro' || !bg || !bg._measure) return;
-      centre(true);
-      const h = text ? bg._measure(text) + 14 + 6 : 0;
-      if (!h) return;
-      const txt = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); };
-      const menu = root.querySelector('.bar .home'), low = nav.querySelector('.st-prev'); if (!menu || !low) return;
-      const top = txt(menu).bottom, bottom = txt(low).top, pr = pileRect(), ph = pr.bottom - pr.top;
-      const groupTop = top + Math.max(10, (bottom - top - (ph + h)) / 2);
-      shift += Math.round(groupTop - pr.top);
-      stage.style.setProperty('--shift', shift + 'px');
-    }
     function inPage(text, delay) {
       const bg = document.querySelector('canvas.bg-book');
-      if (text) centreGroup(text); else if (window.innerWidth < 700 && state !== 'intro') centre(true);
       const words = cap.querySelector('.txt');
       if (!bg || !bg._highlight) { cap.classList.remove('words-in-page'); return; }
       cap.classList.toggle('words-in-page', !!text && !!words); // first, so the nav sits where it will be
