@@ -146,6 +146,10 @@ img.loading { opacity: 0; }
    has its own plain paper on top. */
 canvas.bg-book { position: fixed; left: 0; top: 0; z-index: 0; pointer-events: none; opacity: 0; transition: opacity 1.2s ease; }
 canvas.bg-book.on { opacity: 1; }
+/* a photo's words, set into those lines (site.js highlight): real text, under the photos */
+body > .bg-words { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 0; pointer-events: none; color: #161412; letter-spacing: .01em; text-transform: none; }
+.bg-words div div { position: absolute; white-space: pre; }
+.fs-adjust .bg-words, .fs-adjust .bg-words * { font-size-adjust: none !important; }
 /* No patches behind text: the canvas fades its own lines softly around your words instead. */
 .bar { background: linear-gradient(to bottom, var(--paper) 62%, rgba(242, 237, 225, 0)); }
 @media (prefers-reduced-motion: reduce) { canvas.bg-book { transition: none; } }

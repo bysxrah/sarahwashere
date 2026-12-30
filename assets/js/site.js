@@ -42,6 +42,10 @@
       cv = document.createElement('canvas'); cv.className = 'bg-book'; cv.setAttribute('aria-hidden', 'true');
       document.body.prepend(cv);
     }
+    // A photo's own words are real text in a layer just above the canvas (under the photos), not drawn on it: the
+    // browser then sets them exactly as sharply as the rest of the site, on any screen and at any zoom.
+    document.querySelectorAll('.bg-words').forEach((e) => e.remove());
+    const layer = document.createElement('div'); layer.className = 'bg-words'; layer.setAttribute('aria-hidden', 'true'); cv.after(layer);
     const still = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
     const ctx = cv.getContext('2d');
     const BASE = 0.065, PEAK = 0.24, LIFE = 2400;
@@ -123,7 +127,15 @@
         let x0 = g.align === 'right' ? g.x1 - wmax : g.align === 'left' ? g.x0 : g.x0 + (avail - wmax) * (0.2 + 0.6 * r01());
         x0 = W < 700 ? (W - wmax) / 2 : Math.max(g.x0, Math.min(x0, g.x1 - wmax));
         const placed = rows.map((row) => { let x = W < 700 ? (W - row.reduce((t, w, i) => t + w.len + (i ? sp : 0), 0)) / 2 : x0; return row.map((w) => { const o = { w: w.w, x }; x += w.len + sp; return o; }); });
-        hls.push({ rows: placed, tokens: new Set(words.map((w) => norm(w.w)).filter(Boolean)), li0, x0, x1: x0 + wmax, sp, from: 0, to: 1, t0: now + (still.matches ? 0 : 160 + (delay || 0)), dur: 520 });
+        const box = document.createElement('div'), fm = ctx.measureText('Mg');
+        const up = fm.fontBoundingBoxAscent || fs * 1.025, down = fm.fontBoundingBoxDescent || fs * 0.275, base = (lh - up - down) / 2 + up;
+        box.style.opacity = '0'; box.style.font = font; box.style.lineHeight = lh + 'px';
+        rows.forEach((row, r) => {
+          const p = document.createElement('div'); p.textContent = row.map((w) => w.w).join(' ');
+          p.style.left = snap(placed[r][0].x) + 'px'; p.style.top = snap((li0 + r + 1) * lh - lh * 0.3 - base) + 'px'; box.append(p);
+        });
+        layer.append(box);
+        hls.push({ el: box, rows: placed, tokens: new Set(words.map((w) => norm(w.w)).filter(Boolean)), li0, x0, x1: x0 + wmax, sp, from: 0, to: 1, t0: now + (still.matches ? 0 : 160 + (delay || 0)), dur: 520 });
         queue();
         return true;
       }
@@ -187,7 +199,7 @@
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.font = font; ctx.fillStyle = ink(BASE);
       const hla = hls.map((h) => ({ h, a: hlAlpha(h, now) })).filter((x) => x.a > 0.001 || x.h.to > 0);
-      hls = hls.filter((h) => !(h.to === 0 && hlAlpha(h, now) <= 0.001));
+      hls = hls.filter((h) => { const gone = h.to === 0 && hlAlpha(h, now) <= 0.001; if (gone) h.el.remove(); return !gone; });
       for (let li = top; li < top + n && li < lines.length; li++) {
         const y = snap((li + 1) * lh - s - lh * 0.3);
         // where a photo's words are set into this line, the page's own words make way for them
@@ -230,12 +242,8 @@
         ctx.drawImage(mask, 0, 0, mask.width / MS, mask.height / MS);
         ctx.restore();
       }
-      // the photo's own words, set into the lines in black
-      for (const { h, a } of hla) {
-        if (a <= 0.001) continue;
-        ctx.fillStyle = `rgba(22, 20, 18, ${(0.92 * a).toFixed(3)})`;
-        h.rows.forEach((row, r) => { const y = snap((h.li0 + r + 1) * lh - s - lh * 0.3); for (const o of row) ctx.fillText(o.w, snap(o.x), y); });
-      }
+      // the photo's own words, set into the lines in black: they fade in and out with the lines making way
+      for (const { h, a } of hla) h.el.style.opacity = a > 0.999 ? '' : a.toFixed(3);
       lastS = s;
       if (live.size || !still.matches || hls.some((h) => hlAlpha(h, now) !== h.to)) queueLater();
     }
@@ -249,7 +257,7 @@
     // The page grows a little as photos load; add lines if it outgrows the book.
     const grow = () => { if ((window.scrollY + H * 2) / lh > lines.length) relayout(); };
     const onScroll = () => { queue(); grow(); };
-    cv._stop = () => { stopped = true; cancelAnimationFrame(raf); clearTimeout(timer); clearTimeout(rt); window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onResize); document.removeEventListener('visibilitychange', queue); if (still.removeEventListener) still.removeEventListener('change', queue); };
+    cv._stop = () => { stopped = true; layer.remove(); cancelAnimationFrame(raf); clearTimeout(timer); clearTimeout(rt); window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onResize); document.removeEventListener('visibilitychange', queue); if (still.removeEventListener) still.removeEventListener('change', queue); };
     const start = () => {
       if (stopped) return;
       lastW = window.innerWidth; layout(); measure(); queue();
