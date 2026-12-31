@@ -214,6 +214,8 @@ body > .bg-words { position: absolute; left: 0; top: 0; width: 0; height: 0; z-i
 /* "Back to the beginning" reads as a link: always underlined, a heavier line when you point at it */
 .st-end .st-again { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 .st-end .st-again:hover, .st-end .st-again:focus-visible { text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.st-fin .st-order { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.st-fin .st-order:hover, .st-fin .st-order:focus-visible { text-decoration-thickness: 2px; outline: none; }
 .st-fin button.waiting { opacity: 0; pointer-events: none; }
 .at-end .st-stage { display: none; }
 .at-end .st-end { order: -1; }

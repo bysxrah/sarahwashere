@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Order the zine | Sarah Was Here</title>
+<meta name="description" content="Order a printed copy of Sarah Was Here.">
+<meta name="theme-color" content="#f2ede1">
+<link rel="stylesheet" href="assets/css/fonts.css">
+<link rel="stylesheet" href="assets/css/site.css">
+<link rel="stylesheet" href="assets/css/order.css">
+</head>
+<body class="order-page">
+<header class="bar"><a href="index.html">Sarah Was Here</a><a href="index.html" class="now">Back</a></header>
+<main class="order">
+  <!-- data-key: the Web3Forms access key orders are sent with. It is public by design and is not an email address. -->
+  <form class="order-form" data-key="" novalidate>
+    <div class="order-head">
+      <h1>Order the printed zine</h1>
+      <p>Nothing to pay now. I’ll email you about price and postage first.</p>
+    </div>
+    <div class="field"><label for="o-name">Name</label><input id="o-name" name="name" autocomplete="name" maxlength="120" required></div>
+    <div class="field"><label for="o-email">Email</label><input id="o-email" name="email" type="email" autocomplete="email" maxlength="200" required></div>
+    <div class="field"><label for="o-copies">Copies</label><input id="o-copies" name="copies" type="number" inputmode="numeric" min="1" max="50" step="1" value="1" required></div>
+    <div class="field"><label for="o-address">Mailing address <span>(leave blank to pick up in person)</span></label><textarea id="o-address" name="address" rows="3" autocomplete="street-address" maxlength="500"></textarea></div>
+    <div class="field"><label for="o-note">Note <span>(optional)</span></label><textarea id="o-note" name="note" rows="2" maxlength="1000"></textarea></div>
+    <div class="trap" aria-hidden="true"><label>Leave this empty <input name="zz_leave_empty" tabindex="-1" autocomplete="off"></label></div>
+    <p class="order-msg" role="alert"></p>
+    <button type="submit">Send order</button>
+  </form>
+  <div class="order-done" tabindex="-1" hidden>
+    <h1>Order received</h1>
+    <p class="order-sum"></p>
+    <p><a href="index.html">Back to the photos</a></p>
+  </div>
+  <noscript><p>The order form needs JavaScript to send your order.</p></noscript>
+</main>
+<script src="assets/js/order.js"></script>
+</body>
+</html>

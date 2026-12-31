@@ -298,7 +298,7 @@
       return { r: r() * 4.5, x: r() * 14, y: r() * 10 };
     };
     root.innerHTML = `${data.hasSamples ? '<div class="sample-note">Showing sample illustrations. Replace them with your own photos in the editor.</div>' : ''}
-      <header class="bar"><a href="#top" class="home st-home">${esc(data.title)}</a><span class="st-right">${window.NYY1_TYPE_SOUND ? '<button class="st-sound" aria-pressed="false">Sound off</button>' : ''}<a href="#about" class="now st-about">About</a></span></header>
+      <header class="bar"><a href="#top" class="home st-home">${esc(data.title)}</a><span class="st-right">${window.NYY1_TYPE_SOUND ? '<button class="st-sound" aria-pressed="false">Sound off</button>' : ''}<a href="order.html" class="now">Order</a><a href="#about" class="now st-about">About</a></span></header>
       <main class="st" aria-label="${esc(data.title)}">
         <div class="st-stage" aria-live="polite"></div>
         <div class="st-under">
@@ -313,7 +313,7 @@
           </div>
           <div class="st-end-tag" hidden>
           ${data.endArt && data.endArt.src ? `<div class="end-art"><img src="${esc(data.endArt.src)}" width="${data.endArt.w}" height="${data.endArt.h}" alt="${esc(data.endArt.alt || data.title)}" decoding="async"></div>` : `<p class="st-end-word">${esc(data.title)}</p>`}
-          <div class="st-fin"><p>End of year one.</p><button class="st-again">Back to the beginning</button></div>
+          <div class="st-fin"><p>End of year one.</p><a class="st-order" href="order.html">Order the printed zine</a><button class="st-again">Back to the beginning</button></div>
           </div>
         </section>
       </main>${data.copyright ? `<p class="st-copy">${esc(data.copyright)}</p>` : ''}`;
