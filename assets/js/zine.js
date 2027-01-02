@@ -9,7 +9,7 @@
     e.preventDefault();
     if (btn.disabled) return;
     msg.textContent = '';
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val('email'))) { field('email').setAttribute('aria-invalid', 'true'); msg.textContent = 'That email doesn’t look right.'; field('email').focus(); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val('email'))) { field('email').setAttribute('aria-invalid', 'true'); msg.textContent = 'Return to sender. Check that email again?'; field('email').focus(); return; }
     if (!form.dataset.key) { msg.textContent = 'The list isn’t open yet.'; return; }
     if (val('zz_leave_empty')) { msg.textContent = 'That didn’t send. Please reload the page and try again.'; return; }
     btn.disabled = true; btn.textContent = 'Sending…';
