@@ -446,7 +446,7 @@
       cards.forEach((c, i) => { if (!c._swinging) c.style.zIndex = String(100 - i); c.removeAttribute('tabindex'); c.removeAttribute('role'); c.removeAttribute('aria-label'); });
     }
     function start() {
-      state = 'intro'; idx = 0; tapped = false; finishAll();
+      state = 'intro'; idx = 0; finishAll();
       stage.replaceChildren(); cards = []; bulk = []; under = []; base = null;
       end.hidden = true; main.classList.remove('at-end'); cap.hidden = true; nav.hidden = true; intro.hidden = false; nav.querySelector('.st-next').style.display = '';
       fit(); inPage('');
@@ -457,64 +457,8 @@
        polaroid lifts a little now and then, as if the pile under it were about to slide out. */
     let inviteT = [], nudge = null;
     const copyEl = (hide) => { const c = root.querySelector('.st-copy'); if (c) c.hidden = hide; };
-    /* Typewriter sound, from the recording you chose (typewriter-sound.js picks one of three versions): single
-       strikes, a different one for each letter and a softer, lower one for the space bar; or a stretch of the
-       recording that plays while the line types; with the bell and the carriage return at the end in version 3.
-       Browsers only allow sound after the visitor has clicked, tapped or pressed a key on the page, so on a first
-       visit the line types in silence, and the first tap types it again with the sound (firstTap). */
-    const clack = (() => {
-      const S = window.NYY1_TYPE_SOUND;
-      let ac = null, buf = null, loading = false, last = -1, run = null, heard = false;
-      const ctx = () => {
-        const AC = window.AudioContext || window.webkitAudioContext; if (!AC || !S) return null;
-        if (!ac) { try { ac = new AC(); } catch (e) { return null; } }
-        if (ac.state !== 'running') ac.resume().catch(() => {});
-        if (!buf && !loading) {
-          loading = true;
-          try {
-            const bin = atob(S.src.split(',')[1]), bytes = new Uint8Array(bin.length);
-            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-            const done = (b) => { buf = b; }, fail = () => { loading = false; };
-            const pr = ac.decodeAudioData(bytes.buffer, done, fail); if (pr && pr.catch) pr.catch(fail);
-          } catch (e) { loading = false; }
-        }
-        return ac;
-      };
-      ['pointerdown', 'keydown'].forEach((ev) => window.addEventListener(ev, () => { if (ac || state === 'intro') ctx(); }, { passive: true }));
-      const ready = () => ctx() && ac.state === 'running' && buf;
-      const play = (at, len, rate, vol, when) => {
-        const src = ac.createBufferSource(); src.buffer = buf; src.playbackRate.value = rate;
-        const g = ac.createGain(); g.gain.value = vol; src.connect(g).connect(ac.destination);
-        src.start(ac.currentTime + (when || 0.003), at, len); return { src, g };
-      };
-      return {
-        // the first tap still has a sound to play: it hasn't been heard yet
-        waiting: () => !!S && !heard,
-        // stop a stretch of typing that's still playing
-        hush() { if (!run) return; const r = run, t = ac.currentTime; run = null; r.g.gain.setValueAtTime(r.g.gain.value, t); r.g.gain.linearRampToValueAtTime(0, t + 0.12); try { r.src.stop(t + 0.15); } catch (e) { /* done */ } },
-        // called from a click: lets the browser play sound, then waits until it's ready (at most a second)
-        unlock() {
-          if (!ctx()) return Promise.resolve(false);
-          const t0 = performance.now();
-          return new Promise((res) => { const w = () => { if (ac.state === 'running' && buf) res(true); else if (performance.now() - t0 > 1000) res(false); else setTimeout(w, 30); }; w(); });
-        },
-        key(space) {
-          if (!ready()) return;
-          heard = true;
-          if (S.continuous) { if (!run) { run = play(0, buf.duration, 1, 0.6); run.src.onended = () => { run = null; }; } return; }
-          let n = Math.floor(Math.random() * S.count); if (n === last) n = (n + 1) % S.count; last = n;
-          play(n * S.gap, S.len, space ? 0.82 : 0.96 + Math.random() * 0.08, space ? 0.3 : 0.5 + Math.random() * 0.15);
-        },
-        end() {
-          if (!ready()) return;
-          if (run) { const t = ac.currentTime; run.g.gain.setValueAtTime(run.g.gain.value, t + 0.15); run.g.gain.linearRampToValueAtTime(0, t + 0.5); try { run.src.stop(t + 0.55); } catch (e) { /* done */ } run = null; }
-          if (S.bell) play(S.bell[0], S.bell[1], 1, 0.45, 0.2);
-          if (S.ret) play(S.ret[0], S.ret[1], 1, 0.4, 0.75);
-        },
-      };
-    })();
     function stopInvite() { inviteT.forEach(clearTimeout); inviteT = []; if (nudge) { try { nudge.cancel(); } catch (e) { /* gone */ } nudge = null; } }
-    function invite(then) {
+    function invite() {
       stopInvite();
       const btn = root.querySelector('.st-open'), on = btn.querySelector('.on'), off = btn.querySelector('.off');
       const text = 'Reveal 2025';
@@ -541,12 +485,11 @@
           k.style.setProperty('--rot', ((Math.random() - 0.5) * 2.4).toFixed(2) + 'deg');
           k.classList.add('hit');
         }
-        clack.key(!k);
         i++;
         if (i < keys.length) {
           const prev = ch, wait = prev === '.' ? 520 + Math.random() * 260 : prev === ' ' ? 90 + Math.random() * 140 : 55 + Math.random() * 75;
           inviteT.push(setTimeout(type, wait));
-        } else { btn.classList.add('typed'); refreshBg(); clack.end(); inviteT.push(then ? setTimeout(then, 320) : setTimeout(lift, 1400)); }
+        } else { btn.classList.add('typed'); refreshBg(); inviteT.push(setTimeout(lift, 1400)); }
       };
       const lift = () => {
         if (state !== 'intro' || !base || !base.isConnected) return;
@@ -559,22 +502,12 @@
         ], { duration: 1100, easing: 'cubic-bezier(.3,.7,.3,1)' });
         inviteT.push(setTimeout(lift, 4200));
       };
-      inviteT.push(setTimeout(type, then ? 60 : 900));
-    }
-    /* The first tap (or click, or key) on the home page is the first moment a browser lets the page make a sound:
-       the line types itself once more, now heard, and the stack opens as it finishes, a second or so later.
-       Tap again to open at once. If the sound was already heard, the stack opens straight away. */
-    let tapped = false;
-    function firstTap() {
-      if (state !== 'intro') return;
-      if (tapped || still.matches || !clack.waiting()) { open(); return; }
-      tapped = true;
-      clack.unlock().then((ok) => { if (state !== 'intro' || !tapped) return; if (ok) invite(open); else open(); });
+      inviteT.push(setTimeout(type, 900));
     }
     // Open: the photos drop onto the opening polaroid, slow at first and quicker as the pile grows.
     function open() {
       if (state !== 'intro') return;
-      stopInvite(); tapped = false; if (!root.querySelector('.st-open').classList.contains('typed')) clack.hush();
+      stopInvite();
       state = 'dropping'; copyEl(true);
       intro.hidden = true; cap.hidden = false; nav.hidden = false;
       if (base) { base.removeAttribute('role'); base.tabIndex = -1; base.removeAttribute('aria-label'); if (document.activeElement === base) base.blur(); }
@@ -786,21 +719,21 @@
     });
     stage.addEventListener('click', (e) => {
       const c = e.target.closest('.st-card'); if (!c || c._dragged) return;
-      if (state === 'intro') firstTap(); else if (state === 'dropping') skipDrop(); else if (c === cards[0]) next();
+      if (state === 'intro') open(); else if (state === 'dropping') skipDrop(); else if (c === cards[0]) next();
     });
     let es = null;
     end.addEventListener('pointerdown', (e) => { es = { x: e.clientX, y: e.clientY }; });
     end.addEventListener('pointerup', (e) => { if (!es) return; const dx = e.clientX - es.x, dy = e.clientY - es.y; es = null; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) { if (dx < 0) next(); else prev(); } });
     end.addEventListener('click', (e) => { if (state === 'end' && e.target.closest('.st-end-photo')) next(); });
-    root.querySelector('.st-open').onclick = firstTap;
+    root.querySelector('.st-open').onclick = open;
     root.querySelector('.st-next').onclick = next;
     root.querySelector('.st-prev').onclick = prev;
     root.querySelector('.st-again').onclick = (e) => { e.preventDefault(); window.scrollTo(0, 0); start(); };
     root.querySelector('.st-home').onclick = (e) => { e.preventDefault(); window.scrollTo(0, 0); start(); };
-    root.querySelector('.st-about').onclick = (e) => { e.preventDefault(); copyEl(true); if (state === 'intro') { stopInvite(); clack.hush(); intro.hidden = true; fit(); } finishAll(); stage.replaceChildren(); cards = []; bulk = []; under = []; base = null; idx = deck.length; showEnd(); };
+    root.querySelector('.st-about').onclick = (e) => { e.preventDefault(); copyEl(true); if (state === 'intro') { stopInvite(); intro.hidden = true; fit(); } finishAll(); stage.replaceChildren(); cards = []; bulk = []; under = []; base = null; idx = deck.length; showEnd(); };
     document.addEventListener('keydown', (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || '')) return;
-      if (state === 'intro' && (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') && (e.target === document.body || e.target === base || e.key === 'ArrowRight')) { e.preventDefault(); firstTap(); return; }
+      if (state === 'intro' && (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') && (e.target === document.body || e.target === base || e.key === 'ArrowRight')) { e.preventDefault(); open(); return; }
       if (state === 'dropping' && (e.key === 'Escape' || e.key === 'ArrowRight' || e.key === ' ')) { e.preventDefault(); skipDrop(); return; }
       if ((state === 'end' || state === 'tag') && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); if (e.key === 'ArrowLeft') prev(); else next(); return; }
       if (state !== 'pile') return;
