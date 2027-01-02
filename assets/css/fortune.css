@@ -1,0 +1,21 @@
+/* The 🍀 page: one fortune per visitor, cream typewriter text on deep red. */
+.fortune-page { --paper: #5E1224; --ink: #f2ede1; --ink-soft: #f2ede1; --muted: #f2ede1; }
+/* no paper grain here, so the red is exactly the chosen color */
+.fortune-page::before { display: none; }
+.fortune-page ::selection { background: #f2ede1; color: #5E1224; }
+.fortune-page .bar { padding-top: 27px; background: none; }
+/* the exact middle of the window, like the thank-you on the print page; a very short window scrolls instead */
+.fortune { min-height: calc(100vh - 62px); min-height: calc(100dvh - 62px); display: grid; align-content: center; justify-items: center; gap: 30px; padding: 20px var(--side) 82px; text-align: center; }
+.fortune h1 { font: 400 16px/1.75 var(--mono); margin: 0; max-width: 36ch; text-wrap: balance; }
+.fortune h1 span { display: block; text-wrap: balance; }
+.fortune h1 span + span { margin-top: .7em; }
+.fortune .lucky { font-size: 11px; }
+.fortune h1 span, .fortune .lucky { animation: fortune-in 1.1s ease both; }
+.fortune h1 span:first-child { animation-delay: .4s; }
+.fortune h1 span + span { animation-delay: 1.3s; }
+.fortune .lucky { animation-delay: 2.2s; }
+@keyframes fortune-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .fortune h1 span, .fortune .lucky { animation: none; } }
+/* the star cursor in cream, so it shows on the red */
+html:has(.fortune-page), .fortune-page { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpolygon points='12.00,2.50 14.35,8.76 21.04,9.06 15.80,13.24 17.58,19.69 12.00,16.00 6.42,19.69 8.20,13.24 2.96,9.06 9.65,8.76' fill='%23f2ede1'/%3E%3C/svg%3E") 12 12, auto; }
+.fortune-page a { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'%3E%3Cpolygon points='15.00,2.50 18.06,10.79 26.89,11.14 19.95,16.61 22.35,25.11 15.00,20.20 7.65,25.11 10.05,16.61 3.11,11.14 11.94,10.79' fill='%23f2ede1'/%3E%3C/svg%3E") 15 15, pointer !important; }

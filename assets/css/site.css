@@ -232,6 +232,9 @@ a, button, .st-card, .st-end-photo img, .plate .frame, .lb button { cursor: url(
 .st-page .bar, body:has(main.st) .bar { padding-top: 27px; }
 .st-nav { padding-bottom: 22px; }
 .st-right { display: flex; gap: 3ch; align-items: baseline; }
+/* the 🍀 link: a bigger area to tap than the emoji itself, without making the menu taller */
+.st-luck { font-size: 13px; line-height: 1; padding: 12px; margin: -12px; }
+.st-luck:hover { text-decoration: none; }
 /* the copyright line: small and quiet, at the foot of the home page, 28 px from the bottom like the menu from the top */
 .st-copy { position: fixed; left: 0; right: 0; bottom: 29px; margin: 0; text-align: center; font-size: 9.5px; line-height: 1; letter-spacing: .04em; text-transform: none; color: var(--muted); z-index: 5; pointer-events: none; }
 .st-copy[hidden] { display: none; }

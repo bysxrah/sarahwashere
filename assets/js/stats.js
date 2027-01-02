@@ -67,7 +67,7 @@
   const STAYS = [[30, '30 seconds'], [60, '1 minute'], [180, '3 minutes'], [300, '5 minutes'], [600, '10 minutes']];
   let stayed = 0;
   const clock = setInterval(() => {
-    if (document.visibilityState !== 'visible' || /zine/.test(location.pathname)) return; // the photos, not the print page
+    if (document.visibilityState !== 'visible' || /zine|fortune/.test(location.pathname)) return; // the photos, not the print or 🍀 pages
     stayed++;
     if (STAYS.length && stayed >= STAYS[0][0]) once(`Stayed ${STAYS.shift()[1]}`);
     if (!STAYS.length) clearInterval(clock);
@@ -75,7 +75,7 @@
 
   // The links. On window, so a swipe that happens to end on one (stopped in site.js) isn't taken for a click.
   const LINKS = [['.st-order', 'Clicked Get the print'], ['.st-about', 'Clicked About'], ['.st-again', 'Clicked Back to the beginning'],
-    ['.order-page .bar .now', 'Clicked Back (print page)'], ['.bar a[href="zine.html"]', 'Clicked Print (menu)'], ['.bar a', 'Clicked Sarah Was Here (menu)']];
+    ['.order-page .bar .now', 'Clicked Back (print page)'], ['.fortune-page .bar .now', 'Clicked Back (🍀 page)'], ['.bar a[href="fortune.html"]', 'Clicked 🍀 (menu)'], ['.bar a[href="zine.html"]', 'Clicked Print (menu)'], ['.bar a', 'Clicked Sarah Was Here (menu)']];
   window.addEventListener('click', (e) => {
     const hit = e.target.closest && LINKS.find(([q]) => e.target.closest(q));
     if (hit) send(hit[1]);
