@@ -313,7 +313,7 @@
           </div>
           <div class="st-end-tag" hidden>
           ${data.endArt && data.endArt.src ? `<div class="end-art"><img src="${esc(data.endArt.src)}" width="${data.endArt.w}" height="${data.endArt.h}" alt="${esc(data.endArt.alt || data.title)}" decoding="async"></div>` : `<p class="st-end-word">${esc(data.title)}</p>`}
-          <div class="st-fin"><p>End of year one.</p><a class="st-order" href="zine.html">The print</a><button class="st-again">Back to the beginning</button></div>
+          <div class="st-fin"><p>End of year one.</p><a class="st-order" href="zine.html">Get the print</a><button class="st-again">Back to the beginning</button></div>
           </div>
         </section>
       </main>${data.copyright ? `<p class="st-copy">${esc(data.copyright)}</p>` : ''}`;
@@ -657,15 +657,16 @@
       endNav('The end', true);
       window.scrollTo({ top: 0, behavior: 'auto' });
       refreshBg();
-      // "Back to the beginning" floats in a moment later, once the tag has had the page to itself.
+      // "Get the print" and "Back to the beginning" float in a moment later, once the tag has had the page to itself.
       const b = endTag.querySelector('.st-again'); if (!b) return;
-      clearTimeout(againT); b.getAnimations().forEach((a) => a.cancel());
-      if (still.matches) { b.classList.remove('waiting'); b.focus({ preventScroll: true }); return; }
-      b.classList.add('waiting');
+      const links = [...endTag.querySelectorAll('.st-order, .st-again')];
+      clearTimeout(againT); links.forEach((l) => l.getAnimations().forEach((a) => a.cancel()));
+      if (still.matches) { links.forEach((l) => l.classList.remove('waiting')); b.focus({ preventScroll: true }); return; }
+      links.forEach((l) => l.classList.add('waiting'));
       againT = setTimeout(() => {
         if (state !== 'tag') return;
-        b.classList.remove('waiting');
-        b.animate([{ opacity: 0, transform: 'translateY(14px)', filter: 'blur(2px)' }, { opacity: 1, transform: 'none', filter: 'none' }], { duration: 600, easing: 'cubic-bezier(.2,.7,.2,1)' });
+        links.forEach((l) => l.classList.remove('waiting'));
+        links.forEach((l) => l.animate([{ opacity: 0, transform: 'translateY(14px)', filter: 'blur(2px)' }, { opacity: 1, transform: 'none', filter: 'none' }], { duration: 600, easing: 'cubic-bezier(.2,.7,.2,1)' }));
         b.focus({ preventScroll: true });
       }, 900);
     }

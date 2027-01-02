@@ -210,13 +210,12 @@ body > .bg-words { position: absolute; left: 0; top: 0; width: 0; height: 0; z-i
 .st-end-tag .end-art img { width: min(440px, 70vw); height: auto; }
 .st-end-word { font-weight: 500; }
 .st-fin { display: grid; gap: 10px; justify-items: center; color: var(--ink-soft); }
-.st-fin button { color: var(--ink); }
-/* "Back to the beginning" reads as a link: always underlined, a heavier line when you point at it */
-.st-end .st-again { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
-.st-end .st-again:hover, .st-end .st-again:focus-visible { text-decoration-thickness: 2px; text-underline-offset: 4px; }
-.st-fin .st-order { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
-.st-fin .st-order:hover, .st-fin .st-order:focus-visible { text-decoration-thickness: 2px; outline: none; }
-.st-fin button.waiting { opacity: 0; pointer-events: none; }
+.st-fin button, .st-fin .st-order { color: var(--ink); }
+.st-fin .st-order { padding: 4px 0; }
+/* "Get the print" and "Back to the beginning" read as links: always underlined, a heavier line when you point at it */
+.st-end .st-again, .st-end .st-order { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.st-end .st-again:hover, .st-end .st-again:focus-visible, .st-end .st-order:hover, .st-end .st-order:focus-visible { outline: none; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.st-fin .waiting { opacity: 0; pointer-events: none; }
 .at-end .st-stage { display: none; }
 .at-end .st-end { order: -1; }
 .st-end button:focus { outline: none; }
