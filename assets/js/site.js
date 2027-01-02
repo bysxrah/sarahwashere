@@ -313,7 +313,7 @@
           </div>
           <div class="st-end-tag" hidden>
           ${data.endArt && data.endArt.src ? `<div class="end-art"><img src="${esc(data.endArt.src)}" width="${data.endArt.w}" height="${data.endArt.h}" alt="${esc(data.endArt.alt || data.title)}" decoding="async"></div>` : `<p class="st-end-word">${esc(data.title)}</p>`}
-          <div class="st-fin"><p>End of year one.</p><a class="st-order" href="zine.html">The print edition</a><button class="st-again">Back to the beginning</button></div>
+          <div class="st-fin"><p>End of year one.</p><a class="st-order" href="zine.html">The print</a><button class="st-again">Back to the beginning</button></div>
           </div>
         </section>
       </main>${data.copyright ? `<p class="st-copy">${esc(data.copyright)}</p>` : ''}`;
