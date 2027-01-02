@@ -15,6 +15,7 @@
       const next = mark(t);
       if (!next || next === now || busy || sessionStorage.getItem('nyy1-fresh') === next) return;
       sessionStorage.setItem('nyy1-fresh', next);
+      if (window.nyy1Counted && performance.now() < 18e5) sessionStorage.setItem('nyy1-again', '1'); // the same visit: stats.js doesn't count it twice
       location.reload();
     }).catch(() => { /* offline, or storage is off: keep the page as it is */ });
   };

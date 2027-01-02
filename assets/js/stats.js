@@ -23,7 +23,12 @@
   const s = document.createElement('script');
   s.src = 'https://cloud.umami.is/script.js'; s.async = true;
   s.dataset.websiteId = SITE; s.dataset.excludeHash = 'true';
-  s.onload = () => { const w = waiting; waiting = null; w.forEach((a) => send(...a)); };
+  // When fresh.js reloads the page for a newer version, the page view has already been counted.
+  let again = false;
+  try { again = sessionStorage.getItem('nyy1-again') === '1'; sessionStorage.removeItem('nyy1-again'); } catch (e) { /* storage is off, and so is that reload */ }
+  if (again) s.dataset.autoPageview = 'false';
+  const counted = () => { window.nyy1Counted = true; };
+  s.onload = () => { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', counted); else counted(); const w = waiting; waiting = null; w.forEach((a) => send(...a)); };
   document.head.append(s);
 
   // How far people get. Milestones and one summary on leaving, not every photo: the free plan allows 100,000 records a
