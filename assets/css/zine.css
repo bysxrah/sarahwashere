@@ -1,4 +1,6 @@
-/* The printed zine page: same cream paper and typewriter text as the rest of the site, with a ruled line to write on. */
+/* The printed zine page: dusty blue paper (the rest of the site is cream) and the same typewriter text, with a ruled line to write on. */
+.order-page { --paper: #a9bac8; --ink-soft: #3b3a39; --muted: #55606a; --alert: #74200f; }
+.order-page .bar { background: linear-gradient(to bottom, var(--paper) 62%, rgba(169, 186, 200, 0)); }
 .order-page .bar { padding-top: 27px; }
 .order { width: min(440px, calc(100vw - 2 * var(--side))); margin: 0 auto; min-height: calc(100vh - 62px); min-height: calc(100dvh - 62px); display: grid; align-content: center; padding: 20px 0 48px; }
 .order [hidden] { display: none; }
@@ -15,9 +17,9 @@
 .field input, .field textarea { font: 400 16px/1.5 var(--mono); color: var(--ink); background: none; border: 0; border-bottom: 1px solid var(--muted); border-radius: 0; padding: 5px 0; width: 100%; resize: none; appearance: none; -webkit-appearance: none; -moz-appearance: textfield; cursor: text; }
 .field input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .field input:focus, .field textarea:focus { outline: none; border-bottom-color: var(--ink); box-shadow: 0 1px 0 var(--ink); }
-.field [aria-invalid="true"] { border-bottom-color: #9c3b2a; }
+.field [aria-invalid="true"] { border-bottom-color: var(--alert); }
 .trap { position: absolute; left: -9999px; }
-.order-msg { color: #9c3b2a; }
+.order-msg { color: var(--alert); }
 .order-msg:empty { display: none; }
 .order-form button { justify-self: start; font: inherit; font-weight: 500; text-transform: inherit; letter-spacing: inherit; background: none; border: 0; color: var(--ink); padding: 8px 0; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 .order-form button:hover, .order-form button:focus-visible { text-decoration-thickness: 2px; outline: none; }
