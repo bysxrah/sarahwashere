@@ -657,18 +657,21 @@
       endNav('The end', true);
       window.scrollTo({ top: 0, behavior: 'auto' });
       refreshBg();
-      // "Get the print" and "Back to the beginning" float in a moment later, once the tag has had the page to itself.
+      // "Get the print" and "Back to the beginning" float in, one after the other, a moment later, once the tag has had the page to itself.
       const b = endTag.querySelector('.st-again'); if (!b) return;
       const links = [...endTag.querySelectorAll('.st-order, .st-again')];
       clearTimeout(againT); links.forEach((l) => l.getAnimations().forEach((a) => a.cancel()));
       if (still.matches) { links.forEach((l) => l.classList.remove('waiting')); b.focus({ preventScroll: true }); return; }
       links.forEach((l) => l.classList.add('waiting'));
-      againT = setTimeout(() => {
-        if (state !== 'tag') return;
-        links.forEach((l) => l.classList.remove('waiting'));
-        links.forEach((l) => l.animate([{ opacity: 0, transform: 'translateY(14px)', filter: 'blur(2px)' }, { opacity: 1, transform: 'none', filter: 'none' }], { duration: 600, easing: 'cubic-bezier(.2,.7,.2,1)' }));
-        b.focus({ preventScroll: true });
-      }, 900);
+      // one after the other: the second starts as the first has settled
+      const float = (i) => {
+        if (state !== 'tag' || !links[i]) return;
+        links[i].classList.remove('waiting');
+        links[i].animate([{ opacity: 0, transform: 'translateY(14px)', filter: 'blur(2px)' }, { opacity: 1, transform: 'none', filter: 'none' }], { duration: 600, easing: 'cubic-bezier(.2,.7,.2,1)' });
+        if (links[i] === b) b.focus({ preventScroll: true });
+        againT = setTimeout(() => float(i + 1), 600);
+      };
+      againT = setTimeout(() => float(0), 900);
     }
     let againT = 0;
     // Swipes and drags: the top polaroid follows your finger to the left; to the right brings the last one back.
