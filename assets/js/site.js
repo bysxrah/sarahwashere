@@ -734,9 +734,9 @@
     root.querySelector('.st-open').onclick = open;
     root.querySelector('.st-next').onclick = next;
     root.querySelector('.st-prev').onclick = prev;
-    root.querySelector('.st-again').onclick = (e) => { e.preventDefault(); window.scrollTo(0, 0); start(); };
-    root.querySelector('.st-home').onclick = (e) => { e.preventDefault(); window.scrollTo(0, 0); start(); };
-    root.querySelector('.st-about').onclick = (e) => { e.preventDefault(); copyEl(true); if (state === 'intro') { stopInvite(); intro.hidden = true; fit(); } finishAll(); stage.replaceChildren(); cards = []; bulk = []; under = []; base = null; idx = deck.length; showEnd(); };
+    root.querySelector('.st-again').onclick = (e) => { e.preventDefault(); window.scrollTo(0, 0); start(); step('home'); };
+    root.querySelector('.st-home').onclick = (e) => { e.preventDefault(); window.scrollTo(0, 0); start(); step('home'); };
+    root.querySelector('.st-about').onclick = (e) => { e.preventDefault(); copyEl(true); if (state === 'intro') { stopInvite(); intro.hidden = true; fit(); } finishAll(); stage.replaceChildren(); cards = []; bulk = []; under = []; base = null; idx = deck.length; showEnd(); step('about'); };
     document.addEventListener('keydown', (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || '')) return;
       if (state === 'intro' && (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') && (e.target === document.body || e.target === base || e.key === 'ArrowRight')) { e.preventDefault(); open(); return; }

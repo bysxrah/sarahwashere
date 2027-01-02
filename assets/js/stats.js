@@ -22,24 +22,56 @@
   const send = (name, info) => { if (waiting) waiting.push([name, info]); else if (window.umami) window.umami.track(name, info); };
   const s = document.createElement('script');
   s.src = 'https://cloud.umami.is/script.js'; s.async = true;
-  s.dataset.websiteId = SITE; s.dataset.excludeSearch = 'true'; s.dataset.excludeHash = 'true';
+  s.dataset.websiteId = SITE; s.dataset.excludeHash = 'true';
   s.onload = () => { const w = waiting; waiting = null; w.forEach((a) => send(...a)); };
   document.head.append(s);
 
-  // How far people get. Milestones, not every photo: the free plan allows 100,000 records a month.
+  // How far people get. Milestones and one summary on leaving, not every photo: the free plan allows 100,000 records a
+  // month, and each detail on an event counts as one. Photo numbers are the ones shown between Prev and Next.
   const MARKS = [10, 25, 50, 100, 150], sent = {};
   const once = (name) => { if (!sent[name]) { sent[name] = true; send(name); } };
-  let clicks = 0, furthest = 0;
+  let clicks = 0, furthest = 0, place = '', moved = false;
+  // Time on each photo, only while the page is in view; a look longer than a minute counts as a minute (they walked away).
+  const looks = {}, LONG = 5, MOST = 3;
+  let photo = 0, since = 0, told = 0;
+  const pause = () => { if (photo && since) looks[photo] = (looks[photo] || 0) + Math.min(60, (performance.now() - since) / 1000); since = 0; };
+  const resume = () => { since = photo ? performance.now() : 0; };
   window.addEventListener('nyy1:step', (e) => {
-    const d = e.detail; clicks++;
+    const d = e.detail; pause();
+    photo = d.page === 'end' || d.page === 'tag' || d.page === 'intro' ? 0 : d.photo; resume();
+    place = { end: 'About', tag: 'the last page', intro: 'the opening photo' }[d.page] || `photo ${d.photo}`;
+    moved = true;
     if (d.move === 'open') once('Opened the stack');
+    if (d.move !== 'about' && d.move !== 'home') clicks++; // those are links, counted below
     if (d.page === 'tag') once('Reached the last page');
-    else if (d.page !== 'end') { furthest = Math.max(furthest, d.photo); MARKS.forEach((m) => { if (d.photo >= m) once(`Reached photo ${m}`); }); }
+    if (photo) { furthest = Math.max(furthest, photo); MARKS.forEach((m) => { if (photo >= m) once(`Reached photo ${m}`); }); }
   });
-  // On leaving (or switching away on a phone): the clicks since the last time this was sent, so nothing counts twice.
-  const leave = () => { if (!clicks) return; send('Photo clicks', { clicks: String(clicks), furthest_photo: String(furthest) }); clicks = 0; };
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') leave(); });
+  // On leaving, or switching away on a phone. If they come back and move on, only what's new is sent.
+  const leave = () => {
+    pause();
+    if (!moved) return;
+    moved = false;
+    if (clicks) send('Photo clicks', { clicks: String(clicks), furthest_photo: String(furthest) });
+    clicks = 0;
+    send(`Left at ${place}`);
+    // the photos they looked at longest, at most three a visit
+    Object.entries(looks).filter(([, s]) => s >= LONG).sort((a, b) => b[1] - a[1]).slice(0, MOST - told)
+      .forEach(([n, s]) => { told++; looks[n] = -Infinity; send(`Lingered on photo ${n}`, { seconds: String(Math.round(s)) }); });
+  };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') leave(); else resume(); });
   window.addEventListener('pagehide', leave);
+  window.addEventListener('pageshow', (e) => { if (e.persisted) resume(); });
+
+  // How long people stay, with the page in view. Umami's own visit duration only measures from one page to the next, so
+  // it reads zero for anyone who stays with the photos.
+  const STAYS = [[30, '30 seconds'], [60, '1 minute'], [180, '3 minutes'], [300, '5 minutes'], [600, '10 minutes']];
+  let stayed = 0;
+  const clock = setInterval(() => {
+    if (document.visibilityState !== 'visible' || /zine/.test(location.pathname)) return; // the photos, not the print page
+    stayed++;
+    if (STAYS.length && stayed >= STAYS[0][0]) once(`Stayed ${STAYS.shift()[1]}`);
+    if (!STAYS.length) clearInterval(clock);
+  }, 1000);
 
   // The links. On window, so a swipe that happens to end on one (stopped in site.js) isn't taken for a click.
   const LINKS = [['.st-order', 'Clicked Get the print'], ['.st-about', 'Clicked About'], ['.st-again', 'Clicked Back to the beginning'],
