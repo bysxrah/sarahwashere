@@ -222,7 +222,7 @@
     mine = draw();
     try { localStorage.setItem(KEY, JSON.stringify(mine)); } catch (e) { /* as above */ }
   }
-  document.querySelector('.fortune h1').textContent = mine.line;
+  document.querySelector('.fortune h1').textContent = /[.!?]$/.test(mine.line) ? mine.line : mine.line + '.';
   document.querySelector('.fortune .lucky').textContent = `Lucky numbers ${mine.lucky.join(' ')}`;
   document.querySelector('.slip').hidden = false;
 })();

@@ -1,4 +1,4 @@
-/* The 🍀 page: one fortune per visitor, printed in deep red on a cream slip, like the one inside a fortune cookie. */
+/* The 🍀 page: one fortune per visitor, on a slip of paper drawn from Sarah's photo of a real one. */
 .fortune-page { --paper: #5E1224; --ink: #f2ede1; --ink-soft: #f2ede1; --muted: #f2ede1; }
 /* no paper grain here, so the red is exactly the chosen color */
 .fortune-page::before { display: none; }
@@ -6,18 +6,18 @@
 .fortune-page .bar { padding-top: 27px; background: none; }
 /* the exact middle of the window, like the thank-you on the print page; a very short window scrolls instead */
 .fortune { min-height: calc(100vh - 62px); min-height: calc(100dvh - 62px); display: grid; align-content: center; justify-items: center; gap: 30px; padding: 20px var(--side) 82px; text-align: center; }
-/* the slip: a narrow strip of paper, straight (a tilt would soften the small type), with the faint curl of having been folded */
-.slip { width: min(560px, 100%); padding: 13px 20px 12px; display: grid; gap: 5px; justify-items: center; color: #5E1224;
-  background: linear-gradient(90deg, rgba(94, 60, 30, .06), rgba(94, 60, 30, 0) 12%, rgba(94, 60, 30, 0) 40%, rgba(94, 60, 30, .045) 49.9%, rgba(94, 60, 30, 0) 50.1%, rgba(94, 60, 30, 0) 86%, rgba(94, 60, 30, .06)) #f2ede1;
-  box-shadow: 0 1px 2px rgba(20, 0, 6, .3), 0 8px 20px -8px rgba(20, 0, 6, .35); animation: slip-in 1s .3s cubic-bezier(.2, .7, .2, 1) both; }
+/* the slip: off-white paper with uneven cut edges, creases and navy corner marks (drawn in fortune.html), lying a little
+   crooked. Every size is a share of its width (cqw), so it looks the same on a phone and a computer. */
+.slip { position: relative; width: min(480px, 100%); aspect-ratio: 450 / 132; container-type: inline-size; color: #1f2347; transform: rotate(1.3deg); animation: slip-in 1s .3s cubic-bezier(.2, .7, .2, 1) both; }
 .slip[hidden] { display: none; }
-.slip ::selection { background: #5E1224; color: #f2ede1; }
-.slip h1 { font: 500 12.5px/1.5 var(--mono); margin: 0; text-wrap: balance; }
-.slip .lucky { font-size: 9.5px; line-height: 1.5; letter-spacing: .04em; }
-@keyframes slip-in { from { opacity: 0; transform: translateY(14px); } }
+.slip .paper { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 1px 1px rgba(20, 0, 6, .45)) drop-shadow(2px 5px 7px rgba(20, 0, 6, .35)); }
+.slip ::selection { background: #282b52; color: #f0edee; }
+/* plain printed type, a touch narrow like the real thing */
+.slip h1, .slip .lucky { position: absolute; left: 50%; margin: 0; font-family: Arial, 'Helvetica Neue', Helvetica, 'Liberation Sans', Archivo, sans-serif; letter-spacing: 0; text-transform: none; }
+.slip h1 { top: 45%; width: 78cqw; font-size: 4.9cqw; font-weight: 400; line-height: 1.22; text-wrap: balance; transform: translate(-50%, -50%) scaleX(.9); }
+.slip .lucky { bottom: 8.5%; font-size: max(2.5cqw, 8.5px); line-height: 1.2; white-space: nowrap; opacity: .8; transform: translateX(-50%); }
+@keyframes slip-in { from { opacity: 0; transform: translateY(14px) rotate(0deg); } }
 @media (prefers-reduced-motion: reduce) { .slip { animation: none; } }
-/* phones: most fortunes fit on one line, the longest take two */
-@media (max-width: 620px) { .slip { padding: 11px 12px 10px; gap: 4px; } .slip h1 { font-size: 11.5px; line-height: 1.45; } .slip .lucky { font-size: 9px; } }
 /* the star cursor in cream, so it shows on the red */
 html:has(.fortune-page), .fortune-page { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpolygon points='12.00,2.50 14.35,8.76 21.04,9.06 15.80,13.24 17.58,19.69 12.00,16.00 6.42,19.69 8.20,13.24 2.96,9.06 9.65,8.76' fill='%23f2ede1'/%3E%3C/svg%3E") 12 12, auto; }
 .fortune-page a { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'%3E%3Cpolygon points='15.00,2.50 18.06,10.79 26.89,11.14 19.95,16.61 22.35,25.11 15.00,20.20 7.65,25.11 10.05,16.61 3.11,11.14 11.94,10.79' fill='%23f2ede1'/%3E%3C/svg%3E") 15 15, pointer !important; }
