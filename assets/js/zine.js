@@ -9,8 +9,8 @@
     e.preventDefault();
     if (btn.disabled) return;
     msg.textContent = '';
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val('email'))) { field('email').setAttribute('aria-invalid', 'true'); msg.textContent = 'Please check your email address.'; field('email').focus(); return; }
-    if (!form.dataset.key) { msg.textContent = 'This isn’t open yet. Please come back soon.'; return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val('email'))) { field('email').setAttribute('aria-invalid', 'true'); msg.textContent = 'That email doesn’t look right.'; field('email').focus(); return; }
+    if (!form.dataset.key) { msg.textContent = 'The list isn’t open yet.'; return; }
     if (val('zz_leave_empty')) { msg.textContent = 'That didn’t send. Please reload the page and try again.'; return; }
     btn.disabled = true; btn.textContent = 'Sending…';
     const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 20000);
@@ -26,7 +26,7 @@
       if (!res.ok || out.success === false) throw new Error(out.message || res.status);
       form.hidden = true; done.hidden = false; done.focus(); window.scrollTo(0, 0);
     } catch (err) {
-      msg.textContent = 'That didn’t send. Your email is still here, so please try again.';
-    } finally { clearTimeout(timer); btn.disabled = false; btn.textContent = 'I’m interested'; }
+      msg.textContent = 'That didn’t go through. Please try again.';
+    } finally { clearTimeout(timer); btn.disabled = false; btn.textContent = 'Join the list'; }
   });
 })();

@@ -298,7 +298,7 @@
       return { r: r() * 4.5, x: r() * 14, y: r() * 10 };
     };
     root.innerHTML = `${data.hasSamples ? '<div class="sample-note">Showing sample illustrations. Replace them with your own photos in the editor.</div>' : ''}
-      <header class="bar"><a href="#top" class="home st-home">${esc(data.title)}</a><span class="st-right">${window.NYY1_TYPE_SOUND ? '<button class="st-sound" aria-pressed="false">Sound off</button>' : ''}<a href="zine.html" class="now">Zine</a><a href="#about" class="now st-about">About</a></span></header>
+      <header class="bar"><a href="#top" class="home st-home">${esc(data.title)}</a><span class="st-right"><a href="zine.html" class="now">Zine</a><a href="#about" class="now st-about">About</a></span></header>
       <main class="st" aria-label="${esc(data.title)}">
         <div class="st-stage" aria-live="polite"></div>
         <div class="st-under">
@@ -313,7 +313,7 @@
           </div>
           <div class="st-end-tag" hidden>
           ${data.endArt && data.endArt.src ? `<div class="end-art"><img src="${esc(data.endArt.src)}" width="${data.endArt.w}" height="${data.endArt.h}" alt="${esc(data.endArt.alt || data.title)}" decoding="async"></div>` : `<p class="st-end-word">${esc(data.title)}</p>`}
-          <div class="st-fin"><p>End of year one.</p><a class="st-order" href="zine.html">The printed zine</a><button class="st-again">Back to the beginning</button></div>
+          <div class="st-fin"><p>End of year one.</p><a class="st-order" href="zine.html">The print edition</a><button class="st-again">Back to the beginning</button></div>
           </div>
         </section>
       </main>${data.copyright ? `<p class="st-copy">${esc(data.copyright)}</p>` : ''}`;
@@ -451,14 +451,12 @@
       end.hidden = true; main.classList.remove('at-end'); cap.hidden = true; nav.hidden = true; intro.hidden = false; nav.querySelector('.st-next').style.display = '';
       fit(); inPage('');
       if (cover) { base = card(cover, 'base'); base.style.zIndex = '60'; base.classList.add('st-base'); stage.append(base); }
-      copyEl(false); invite(); centre('intro'); refreshBg(); if (soundBtnEl()) { soundBtnEl().hidden = false; }
+      copyEl(false); invite(); centre('intro'); refreshBg();
     }
     /* The invitation under the opening polaroid: it types itself out like the rest of the site, and the
        polaroid lifts a little now and then, as if the pile under it were about to slide out. */
     let inviteT = [], nudge = null;
-    const soundBtnEl = () => root.querySelector('.st-sound');
     const copyEl = (hide) => { const c = root.querySelector('.st-copy'); if (c) c.hidden = hide; };
-    let soundLabelFn = null;
     /* Typewriter sound, from the recording you chose (typewriter-sound.js picks one of three versions): single
        strikes, a different one for each letter and a softer, lower one for the space bar; or a stretch of the
        recording that plays while the line types; with the bell and the carriage return at the end in version 3.
@@ -467,8 +465,6 @@
     const clack = (() => {
       const S = window.NYY1_TYPE_SOUND;
       let ac = null, buf = null, loading = false, last = -1, run = null, heard = false;
-      // phones have no Sound off / on button, so a mute saved on a computer doesn't apply there
-      let muted = false; try { muted = localStorage.getItem('nyy1-sound') === 'off' && !window.matchMedia('(max-width: 819px)').matches; } catch (e) { /* private mode */ }
       const ctx = () => {
         const AC = window.AudioContext || window.webkitAudioContext; if (!AC || !S) return null;
         if (!ac) { try { ac = new AC(); } catch (e) { return null; } }
@@ -485,23 +481,19 @@
         return ac;
       };
       ['pointerdown', 'keydown'].forEach((ev) => window.addEventListener(ev, () => { if (ac || state === 'intro') ctx(); }, { passive: true }));
-      const ready = () => !muted && ctx() && ac.state === 'running' && buf;
+      const ready = () => ctx() && ac.state === 'running' && buf;
       const play = (at, len, rate, vol, when) => {
         const src = ac.createBufferSource(); src.buffer = buf; src.playbackRate.value = rate;
         const g = ac.createGain(); g.gain.value = vol; src.connect(g).connect(ac.destination);
         src.start(ac.currentTime + (when || 0.003), at, len); return { src, g };
       };
       return {
-        // true once sound can actually be heard (the browser allowed it, the sound is decoded and you haven't muted it)
-        on: () => !!(!muted && ac && ac.state === 'running' && buf),
-        mute(m) { muted = m; try { localStorage.setItem('nyy1-sound', m ? 'off' : 'on'); } catch (e) { /* private mode */ } if (m && run) { try { run.src.stop(); } catch (e) { /* done */ } run = null; } },
-        // the first tap still has a sound to play: it hasn't been heard yet and the visitor hasn't turned it off
-        waiting: () => !!S && !muted && !heard,
+        // the first tap still has a sound to play: it hasn't been heard yet
+        waiting: () => !!S && !heard,
         // stop a stretch of typing that's still playing
         hush() { if (!run) return; const r = run, t = ac.currentTime; run = null; r.g.gain.setValueAtTime(r.g.gain.value, t); r.g.gain.linearRampToValueAtTime(0, t + 0.12); try { r.src.stop(t + 0.15); } catch (e) { /* done */ } },
         // called from a click: lets the browser play sound, then waits until it's ready (at most a second)
         unlock() {
-          muted = false; try { localStorage.setItem('nyy1-sound', 'on'); } catch (e) { /* private mode */ }
           if (!ctx()) return Promise.resolve(false);
           const t0 = performance.now();
           return new Promise((res) => { const w = () => { if (ac.state === 'running' && buf) res(true); else if (performance.now() - t0 > 1000) res(false); else setTimeout(w, 30); }; w(); });
@@ -554,7 +546,7 @@
         if (i < keys.length) {
           const prev = ch, wait = prev === '.' ? 520 + Math.random() * 260 : prev === ' ' ? 90 + Math.random() * 140 : 55 + Math.random() * 75;
           inviteT.push(setTimeout(type, wait));
-        } else { btn.classList.add('typed'); refreshBg(); clack.end(); if (soundLabelFn) soundLabelFn(); inviteT.push(then ? setTimeout(then, 320) : setTimeout(lift, 1400)); }
+        } else { btn.classList.add('typed'); refreshBg(); clack.end(); inviteT.push(then ? setTimeout(then, 320) : setTimeout(lift, 1400)); }
       };
       const lift = () => {
         if (state !== 'intro' || !base || !base.isConnected) return;
@@ -571,7 +563,7 @@
     }
     /* The first tap (or click, or key) on the home page is the first moment a browser lets the page make a sound:
        the line types itself once more, now heard, and the stack opens as it finishes, a second or so later.
-       Tap again to open at once. If the sound was already heard, or is off, the stack opens straight away. */
+       Tap again to open at once. If the sound was already heard, the stack opens straight away. */
     let tapped = false;
     function firstTap() {
       if (state !== 'intro') return;
@@ -583,7 +575,7 @@
     function open() {
       if (state !== 'intro') return;
       stopInvite(); tapped = false; if (!root.querySelector('.st-open').classList.contains('typed')) clack.hush();
-      state = 'dropping'; if (soundBtnEl()) soundBtnEl().hidden = true; copyEl(true);
+      state = 'dropping'; copyEl(true);
       intro.hidden = true; cap.hidden = false; nav.hidden = false;
       if (base) { base.removeAttribute('role'); base.tabIndex = -1; base.removeAttribute('aria-label'); if (document.activeElement === base) base.blur(); }
       fit(); centre(true); fill(); caption(still.matches ? 0 : 1500);
@@ -805,19 +797,7 @@
     root.querySelector('.st-prev').onclick = prev;
     root.querySelector('.st-again').onclick = (e) => { e.preventDefault(); window.scrollTo(0, 0); start(); };
     root.querySelector('.st-home').onclick = (e) => { e.preventDefault(); window.scrollTo(0, 0); start(); };
-    // Sound on / off, on the home page: browsers keep a page silent until you click it, so this is the click.
-    // Turning it on types the line again, with the sound.
-    const soundBtn = root.querySelector('.st-sound');
-    const soundLabel = () => { if (!soundBtn) return; const on = clack.on(); soundBtn.textContent = on ? 'Sound on' : 'Sound off'; soundBtn.setAttribute('aria-pressed', String(on)); };
-    if (soundBtn) {
-      soundBtn.onclick = (e) => {
-        e.preventDefault(); e.stopPropagation();
-        if (clack.on()) { clack.mute(true); soundLabel(); return; }
-        clack.unlock().then((ok) => { soundLabel(); if (ok && state === 'intro' && !still.matches) invite(); });
-      };
-      soundLabelFn = soundLabel; setTimeout(soundLabel, 600);
-    }
-    root.querySelector('.st-about').onclick = (e) => { e.preventDefault(); if (soundBtnEl()) soundBtnEl().hidden = true; copyEl(true); if (state === 'intro') { stopInvite(); clack.hush(); intro.hidden = true; fit(); } finishAll(); stage.replaceChildren(); cards = []; bulk = []; under = []; base = null; idx = deck.length; showEnd(); };
+    root.querySelector('.st-about').onclick = (e) => { e.preventDefault(); copyEl(true); if (state === 'intro') { stopInvite(); clack.hush(); intro.hidden = true; fit(); } finishAll(); stage.replaceChildren(); cards = []; bulk = []; under = []; base = null; idx = deck.length; showEnd(); };
     document.addEventListener('keydown', (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || '')) return;
       if (state === 'intro' && (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') && (e.target === document.body || e.target === base || e.key === 'ArrowRight')) { e.preventDefault(); firstTap(); return; }

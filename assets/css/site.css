@@ -233,15 +233,12 @@ a, button, .st-card, .st-end-photo img, .plate .frame, .lb button { cursor: url(
 .st-page .bar, body:has(main.st) .bar { padding-top: 27px; }
 .st-nav { padding-bottom: 22px; }
 .st-right { display: flex; gap: 3ch; align-items: baseline; }
-.st-sound { font: inherit; text-transform: inherit; letter-spacing: inherit; background: none; border: 0; padding: 0; color: var(--ink-soft); }
-.st-sound[aria-pressed="true"] { color: var(--ink); }
-.st-sound:hover, .st-sound:focus-visible { text-decoration: underline; text-underline-offset: 3px; outline: none; }
 /* the copyright line: small and quiet, at the foot of the home page, 28 px from the bottom like the menu from the top */
 .st-copy { position: fixed; left: 0; right: 0; bottom: 29px; margin: 0; text-align: center; font-size: 9.5px; line-height: 1; letter-spacing: .04em; text-transform: none; color: var(--muted); z-index: 5; pointer-events: none; }
 .st-copy[hidden] { display: none; }
 .foot .copy { margin: 18px 0 0; text-transform: none; font-size: 9.5px; color: var(--muted); text-align: center; }
 /* Phones, Stack version: every screen fits the window (dvh follows the browser's address bar), nothing scrolls
-   or bounces, and a swipe only moves the photos. No Sound off / on button. */
+   or bounces, and a swipe only moves the photos. */
 @media (max-width: 819px) {
   html:has(main.st), body:has(main.st) { height: 100%; overflow: hidden; overscroll-behavior: none; }
   main.st, .st-copy, .st-nav, .bar:has(.st-right) { touch-action: none; }
@@ -250,5 +247,4 @@ a, button, .st-card, .st-end-photo img, .plate .frame, .lb button { cursor: url(
   .st-end-about { min-height: calc(100dvh - 50px - 120px); }
   .st-end-photo img { max-height: calc(100dvh - 50px - 320px); }
   .st-end-tag { min-height: calc(100dvh - 50px - 116px); }
-  .st-sound { display: none; }
 }
