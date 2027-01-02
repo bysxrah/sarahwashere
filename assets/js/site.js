@@ -505,10 +505,12 @@
       inviteT.push(setTimeout(type, 900));
     }
     // Open: the photos drop onto the opening polaroid, slow at first and quicker as the pile grows.
+    // Tells stats.js about each move through the pile (it only counts on the live site).
+    const step = (move) => window.dispatchEvent(new CustomEvent('nyy1:step', { detail: { move, page: state, photo: Math.min(idx + 1, deck.length) } }));
     function open() {
       if (state !== 'intro') return;
       stopInvite();
-      state = 'dropping'; copyEl(true);
+      state = 'dropping'; copyEl(true); step('open');
       intro.hidden = true; cap.hidden = false; nav.hidden = false;
       if (base) { base.removeAttribute('role'); base.tabIndex = -1; base.removeAttribute('aria-label'); if (document.activeElement === base) base.blur(); }
       fit(); centre(true); fill(); caption(still.matches ? 0 : 1500);
@@ -599,21 +601,21 @@
     }
     function next() {
       skipDrop(); finishAll();
-      if (state === 'end') return showTag();
+      if (state === 'end') { showTag(); step('next'); return; }
       if (state !== 'pile' || !cards.length) return;
       const c = cards.shift(); idx++;
-      if (idx >= deck.length) { c.remove(); return showEnd(); }
-      fill(); caption(); tuck(c); settle(cards[0]); thin();
+      if (idx >= deck.length) { c.remove(); showEnd(); step('next'); return; }
+      fill(); caption(); tuck(c); settle(cards[0]); thin(); step('next');
     }
     // The bulk of the pile underneath thins out as you near the end, so the last photo is on bare paper.
     function thin() { while (bulk.length && deck.length - idx < bulk.length * 3) { const b = bulk.pop(); if (still.matches) b.remove(); else anim(b, [{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: 'forwards' }).finished.catch(() => {}).then(() => b.remove()); } }
     // Previous: the polaroid at the bottom comes out from under the pile, over the top, and lands.
     function prev() {
       skipDrop(); finishAll();
-      if (state === 'tag') return showEnd(-1);
+      if (state === 'tag') { showEnd(-1); step('prev'); return; }
       if (state === 'end') { end.hidden = true; main.classList.remove('at-end'); state = 'pile'; cap.hidden = false; nav.hidden = false; nav.querySelector('.st-next').style.display = ''; idx = deck.length; centre(true); }
       if (state !== 'pile' || idx === 0) return;
-      idx--;
+      idx--; step('prev');
       let c = under.length && under[under.length - 1]._i === idx ? under.pop() : null;
       const p = deck[idx], top = pose(p);
       if (!c) {
@@ -714,8 +716,8 @@
       if (d.dx > 50) { prev(); return; }
       if (d.dx < -Math.max(70, 0.22 * d.c._w) || v < -0.5) {
         const c = cards.shift(); idx++;
-        if (idx >= deck.length) { c.remove(); showEnd(); return; }
-        fill(); caption(); tuck(c, d.dx); settle(cards[0]); thin();
+        if (idx >= deck.length) { c.remove(); showEnd(); step('next'); return; }
+        step('next'); fill(); caption(); tuck(c, d.dx); settle(cards[0]); thin();
       } else {
         anim(d.c, [{ transform: dragT(d.c, d.dx) }, { transform: d.c._base }], { duration: 320, easing: EASE }).finished.catch(() => {}).then(() => { d.c.style.zIndex = '100'; });
         d.c.style.transform = d.c._base;

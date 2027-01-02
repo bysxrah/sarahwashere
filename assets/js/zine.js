@@ -24,6 +24,7 @@
       });
       const out = await res.json();
       if (!res.ok || out.success === false) throw new Error(out.message || res.status);
+      window.dispatchEvent(new Event('nyy1:joined')); // counted in stats.js, without the email
       form.hidden = true; done.hidden = false; done.focus(); window.scrollTo(0, 0);
     } catch (err) {
       msg.textContent = 'That didn’t go through. Please try again.';
