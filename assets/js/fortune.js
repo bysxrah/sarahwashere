@@ -226,7 +226,7 @@
   document.querySelector('.fortune .lucky').textContent = `Lucky numbers ${mine.lucky.join(' ')}`;
   document.querySelector('.slip').hidden = false;
 
-  /* "Feeling Lucky?": the same slip on the same red and nothing else, as a phone background. It's drawn here from the
+  /* "Save my luck": the same slip on the same red and nothing else, as a phone background. It's drawn here from the
      shapes in fortune.html. On a phone it's made to that phone's own screen; elsewhere to the iPhone Pro Max's
      1320 x 2868, and every recent iPhone has that shape. The slip sits below the lock screen's clock and above its buttons. */
   const RED = '#5E1224', btn = document.querySelector('.fortune-save'), slip = document.querySelector('.slip');
@@ -252,7 +252,7 @@
     const [W, H] = size(), cv = document.createElement('canvas'), c = cv.getContext('2d');
     cv.width = W; cv.height = H;
     c.fillStyle = RED; c.fillRect(0, 0, W, H);
-    const k = W * 0.84 / 450, q = (s) => slip.querySelector(s), all = (s) => [...slip.querySelectorAll(s)];
+    const k = W * 0.74 / 450, q = (s) => slip.querySelector(s), all = (s) => [...slip.querySelectorAll(s)];
     c.translate(W / 2, H * 0.55); c.rotate(1.3 * Math.PI / 180); c.scale(k, k); c.translate(-225, -66);
     const cut = new Path2D(q('#cut').getAttribute('d')), paper = q('use[fill]').getAttribute('fill');
     c.fillStyle = paper;
