@@ -1,6 +1,8 @@
 /* The printed zine page: dusty blue paper (the rest of the site is cream) and the same typewriter text, with a ruled line to write on. */
-.order-page { --paper: #a9bac8; --ink-soft: #3b3a39; --muted: #55606a; --alert: #74200f; }
-.order-page .bar { background: linear-gradient(to bottom, var(--paper) 62%, rgba(169, 186, 200, 0)); }
+.order-page { --paper: #aabbc7; --ink-soft: #3b3a39; --muted: #55606a; --alert: #74200f; }
+/* no paper grain here, so the blue is exactly the chosen color */
+.order-page::before { display: none; }
+.order-page .bar { background: linear-gradient(to bottom, var(--paper) 62%, rgba(170, 187, 199, 0)); }
 .order-page .bar { padding-top: 27px; }
 .order { width: min(440px, calc(100vw - 2 * var(--side))); margin: 0 auto; min-height: calc(100vh - 62px); min-height: calc(100dvh - 62px); display: grid; align-content: center; padding: 20px 0 48px; }
 .order [hidden] { display: none; }
