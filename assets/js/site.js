@@ -298,7 +298,7 @@
       return { r: r() * 4.5, x: r() * 14, y: r() * 10 };
     };
     root.innerHTML = `${data.hasSamples ? '<div class="sample-note">Showing sample illustrations. Replace them with your own photos in the editor.</div>' : ''}
-      <header class="bar"><a href="#top" class="home st-home">${esc(data.title)}</a><span class="st-right"><a href="zine.html" class="now">Print</a><a href="#about" class="now st-about">About</a><a href="fortune.html" class="st-luck" aria-label="Your fortune">🍀</a></span></header>
+      <header class="bar"><a href="#top" class="home st-home">${esc(data.title)}</a><span class="st-right"><a href="fortune.html" class="st-luck" aria-label="Your fortune">🍀</a><a href="zine.html" class="now">Print</a><a href="#about" class="now st-about">About</a></span></header>
       <main class="st" aria-label="${esc(data.title)}">
         <div class="st-stage" aria-live="polite"></div>
         <div class="st-under">
