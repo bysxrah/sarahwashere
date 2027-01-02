@@ -2,7 +2,7 @@
    into the print page's form is ever sent here. SITE is the Website ID from Umami; it is public by design.
    Your own visits: open the site once with ?me=1 on each of your devices and they stop counting (?me=0 undoes it). */
 (function () {
-  const SITE = '', HOME = 'bysxrah.github.io';
+  const SITE = 'a0230b26-3285-4d2d-9e2b-39b9bb2fa534', HOME = 'bysxrah.github.io';
   const me = new URLSearchParams(location.search).get('me');
   if (me === '1' || me === '0') {
     let ok = true;
