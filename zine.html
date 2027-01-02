@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The printed zine | Sarah Was Here</title>
+<meta name="description" content="Leave your email to hear when the printed zine is available.">
+<meta name="theme-color" content="#f2ede1">
+<link rel="stylesheet" href="assets/css/fonts.css">
+<link rel="stylesheet" href="assets/css/site.css">
+<link rel="stylesheet" href="assets/css/zine.css">
+</head>
+<body class="order-page">
+<header class="bar"><a href="index.html">Sarah Was Here</a><a href="index.html" class="now">Back</a></header>
+<main class="order">
+  <!-- data-key: the Web3Forms access key emails are sent with. It is public by design and is not an email address. -->
+  <form class="order-form" data-key="" novalidate>
+    <div class="order-head">
+      <h1>The printed zine</h1>
+      <p>Want a copy? Leave your email and I’ll write when it’s available.</p>
+    </div>
+    <div class="field"><label for="o-email">Email</label><input id="o-email" name="email" type="email" autocomplete="email" maxlength="200" required></div>
+    <div class="trap" aria-hidden="true"><label>Leave this empty <input name="zz_leave_empty" tabindex="-1" autocomplete="off"></label></div>
+    <p class="order-msg" role="alert"></p>
+    <button type="submit">I’m interested</button>
+  </form>
+  <div class="order-done" tabindex="-1" hidden>
+    <h1>You’re on the list</h1>
+    <p>I’ll email you when the zine is available. Thank you.</p>
+    <p><a href="index.html">Back to the photos</a></p>
+  </div>
+  <noscript><p>This form needs JavaScript to send your email.</p></noscript>
+</main>
+<script src="assets/js/zine.js"></script>
+</body>
+</html>

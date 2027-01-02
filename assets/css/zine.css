@@ -1,4 +1,4 @@
-/* The order page: same cream paper and typewriter text as the rest of the site, with ruled lines to write on. */
+/* The printed zine page: same cream paper and typewriter text as the rest of the site, with a ruled line to write on. */
 .order-page .bar { padding-top: 27px; }
 .order { width: min(440px, calc(100vw - 2 * var(--side))); margin: 0 auto; min-height: calc(100vh - 62px); min-height: calc(100dvh - 62px); display: grid; align-content: center; padding: 20px 0 48px; }
 .order [hidden] { display: none; }
