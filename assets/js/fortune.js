@@ -225,4 +225,82 @@
   document.querySelector('.fortune h1').textContent = /[.!?]$/.test(mine.line) ? mine.line : mine.line + '.';
   document.querySelector('.fortune .lucky').textContent = `Lucky numbers ${mine.lucky.join(' ')}`;
   document.querySelector('.slip').hidden = false;
+
+  /* "Feeling Lucky?": the same slip on the same red and nothing else, as a phone background. It's drawn here from the
+     shapes in fortune.html. On a phone it's made to that phone's own screen; elsewhere to the iPhone Pro Max's
+     1320 x 2868, and every recent iPhone has that shape. The slip sits below the lock screen's clock and above its buttons. */
+  const RED = '#5E1224', btn = document.querySelector('.fortune-save'), slip = document.querySelector('.slip');
+  const touch = matchMedia('(pointer: coarse)').matches;
+  const size = () => {
+    const a = Math.min(screen.width, screen.height), b = Math.max(screen.width, screen.height);
+    if (!touch || a > 500) return [1320, 2868];
+    const k = Math.max(window.devicePixelRatio || 1, 1080 / a);
+    return [Math.round(a * k), Math.round(b * k)];
+  };
+  // the fortune's lines, broken where the page breaks them (a new line starts further left than the word before it)
+  const linesOf = (el) => {
+    const t = el.firstChild, out = []; let last = Infinity;
+    for (const m of t.data.matchAll(/\S+/g)) {
+      const r = document.createRange(); r.setStart(t, m.index); r.setEnd(t, m.index + m[0].length);
+      const x = r.getBoundingClientRect().left;
+      if (x <= last && out.length) out.push(m[0]); else if (out.length) out[out.length - 1] += ' ' + m[0]; else out.push(m[0]);
+      last = x;
+    }
+    return out;
+  };
+  const paint = () => {
+    const [W, H] = size(), cv = document.createElement('canvas'), c = cv.getContext('2d');
+    cv.width = W; cv.height = H;
+    c.fillStyle = RED; c.fillRect(0, 0, W, H);
+    const k = W * 0.84 / 450, q = (s) => slip.querySelector(s), all = (s) => [...slip.querySelectorAll(s)];
+    c.translate(W / 2, H * 0.55); c.rotate(1.3 * Math.PI / 180); c.scale(k, k); c.translate(-225, -66);
+    const cut = new Path2D(q('#cut').getAttribute('d')), paper = q('use[fill]').getAttribute('fill');
+    c.fillStyle = paper;
+    [[0, 1.4, 1.4, .45], [2.6, 6.5, 18, .35]].forEach(([x, y, blur, a]) => {
+      c.shadowColor = `rgba(20, 0, 6, ${a})`; c.shadowOffsetX = x * k; c.shadowOffsetY = y * k; c.shadowBlur = blur * k; c.fill(cut);
+    });
+    c.shadowColor = 'transparent';
+    c.save(); c.clip(cut);
+    const g = c.createLinearGradient(0, 0, 450, 24);
+    all('#light stop').forEach((s) => g.addColorStop(+s.getAttribute('offset'), `rgba(107, 90, 80, ${s.getAttribute('stop-opacity')})`));
+    c.fillStyle = g; c.fillRect(0, 0, 450, 132);
+    // paper grain
+    const n = document.createElement('canvas'); n.width = 450; n.height = 132;
+    const nc = n.getContext('2d'), d = nc.createImageData(450, 132);
+    for (let i = 0; i < d.data.length; i += 4) { d.data[i] = 90; d.data[i + 1] = 76; d.data[i + 2] = 70; d.data[i + 3] = Math.random() * 16; }
+    nc.putImageData(d, 0, 0); c.drawImage(n, 0, 0);
+    // creases: a few faint strokes on top of each other make a soft one
+    all('.creases path').forEach((p) => [5, 3.4, 2, 1].forEach((w) => {
+      c.strokeStyle = `rgba(107, 90, 80, ${p.getAttribute('stroke-opacity') * 0.3})`; c.lineWidth = w; c.stroke(new Path2D(p.getAttribute('d')));
+    }));
+    c.fillStyle = q('.marks').getAttribute('fill'); c.fill(new Path2D(q('.marks path').getAttribute('d')));
+    c.restore();
+    const h1 = q('h1'), fam = getComputedStyle(h1).fontFamily, lines = linesOf(h1);
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = getComputedStyle(slip).color;
+    c.save(); c.translate(225, 132 * 0.45); c.scale(0.9, 1); c.font = `400 ${450 * 0.049}px ${fam}`;
+    lines.forEach((t, i) => c.fillText(t, 0, (i - (lines.length - 1) / 2) * 450 * 0.049 * 1.22)); c.restore();
+    c.globalAlpha = 0.8; c.font = `400 ${450 * 0.025}px ${fam}`; c.fillText(q('.lucky').textContent, 225, 132 * 0.915 - 450 * 0.015);
+    return cv;
+  };
+  const hold = (cv) => {
+    const box = document.createElement('dialog'), img = new Image(), p = document.createElement('p'), x = document.createElement('button');
+    box.className = 'fortune-hold'; p.textContent = 'Press and hold to save'; x.textContent = 'Close';
+    img.alt = 'Your fortune as a phone background'; img.src = cv.toDataURL('image/png');
+    x.onclick = () => box.close(); box.onclose = () => box.remove();
+    box.append(p, img, x); document.body.append(box); box.showModal();
+  };
+  // Drawn ahead of the tap: phones only open the share sheet straight from one.
+  let cv = null, file = null;
+  const ready = () => { cv = paint(); cv.toBlob((b) => { if (b) file = new File([b], 'fortune.png', { type: 'image/png' }); btn.hidden = false; }, 'image/png'); };
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => requestAnimationFrame(ready));
+  btn.addEventListener('click', async () => {
+    if (touch) {
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError' || e.name === 'InvalidStateError') return; }
+      }
+      hold(cv); return;
+    }
+    const a = document.createElement('a'), url = URL.createObjectURL(file);
+    a.href = url; a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 10000);
+  });
 })();

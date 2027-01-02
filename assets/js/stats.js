@@ -74,7 +74,7 @@
   }, 1000);
 
   // The links. On window, so a swipe that happens to end on one (stopped in site.js) isn't taken for a click.
-  const LINKS = [['.st-order', 'Clicked Get the print'], ['.st-about', 'Clicked About'], ['.st-again', 'Clicked Back to the beginning'],
+  const LINKS = [['.fortune-save', 'Clicked Feeling Lucky?'], ['.st-order', 'Clicked Get the print'], ['.st-about', 'Clicked About'], ['.st-again', 'Clicked Back to the beginning'],
     ['.order-page .bar .now', 'Clicked Back (print page)'], ['.fortune-page .bar .now', 'Clicked Back (🍀 page)'], ['.bar a[href="fortune.html"]', 'Clicked 🍀 (menu)'], ['.bar a[href="zine.html"]', 'Clicked Print (menu)'], ['.bar a', 'Clicked Sarah Was Here (menu)']];
   window.addEventListener('click', (e) => {
     const hit = e.target.closest && LINKS.find(([q]) => e.target.closest(q));
